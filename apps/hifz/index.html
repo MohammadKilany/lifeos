@@ -240,6 +240,21 @@
   .hbtn { flex: 1; height: 50px; border-radius: 14px; font-size: 16px; font-weight: 600; background: rgba(255,255,255,.08); }
   .hbtn.primary { background: linear-gradient(145deg, var(--accent-1), var(--accent-2)); }
   .hbtn.danger { color: var(--warn); flex: 0 0 34%; }
+  .pactions .precite { flex: 0 0 auto; display: inline-flex; align-items: center; gap: 6px; padding: 11px 14px; background: rgba(139,131,240,.18); color: var(--accent); }
+  .pactions .precite svg { width: 18px; height: 18px; stroke: var(--accent); }
+  .rcbar { display: flex; align-items: center; gap: var(--s3); min-height: 48px; }
+  .rcinfo { flex: 1; min-width: 0; display: grid; gap: 2px; }
+  .rcinfo b { font-size: 15px; } .rcinfo span { font-size: 12px; color: var(--muted); line-height: 1.35; } .rcinfo i { font-style: normal; font-variant-numeric: tabular-nums; color: var(--text); }
+  .rcdot { width: 14px; height: 14px; border-radius: 50%; background: #FF6B6B; flex: none; margin: 0 6px; box-shadow: 0 0 0 0 rgba(255,107,107,.6); animation: rcpulse 1.4s infinite; }
+  @keyframes rcpulse { to { box-shadow: 0 0 0 12px rgba(255,107,107,0); } }
+  .rcbadge { width: 36px; height: 36px; border-radius: 50%; display: grid; place-items: center; font-weight: 700; flex: none; }
+  .rcbadge.good { background: rgba(93,202,165,.18); color: var(--good); } .rcbadge.bad { background: rgba(240,153,123,.18); color: var(--warn); }
+  .spin.sm { width: 22px; height: 22px; border-width: 2.5px; margin: 0 7px; flex: none; }
+  .w.rc-here { box-shadow: inset 0 -3px 0 var(--accent-1); }
+  .w.rc-ok, .w.rc-mark { color: var(--good); }
+  .w.rc-wrong { color: #F5C4B3; background-image: linear-gradient(rgba(240,153,123,.22), rgba(240,153,123,.22)); }
+  .w.rc-missing { color: #FF8A8E; text-decoration: line-through 2px rgba(255,138,142,.7); }
+  .rc-heard { font-family: -apple-system, system-ui, sans-serif; font-size: .42em; color: var(--warn); margin: 0 .3em; vertical-align: .4em; }
   .pactions .pcover { flex: 0 0 52px; padding: 0; display: grid; place-items: center; transition: opacity .2s; }
   .pactions .pcover svg { width: 20px; height: 20px; stroke: var(--text); }
   .pactions .pcover.off { opacity: .35; } /* dimmed until a word is revealed */
@@ -323,6 +338,7 @@ const P_PLAY = '<path d="M7 5l12 7-12 7z"/>', P_LOOP = '<path d="M17 2l3 3-3 3"/
   P_DOTS = '<circle cx="5" cy="12" r="1.3"/><circle cx="12" cy="12" r="1.3"/><circle cx="19" cy="12" r="1.3"/>', P_RESET = '<path d="M4 4v6h6"/><path d="M5.5 15a7.5 7.5 0 1 0 1.7-7.8L4 10"/>',
   P_COPY = '<rect x="8" y="8" width="12" height="12" rx="2.5"/><path d="M16 8V6a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2v8a2 2 0 0 0 2 2h2"/>', P_IN = '<path d="M12 4v11M7.5 10.5L12 15l4.5-4.5M5 20h14"/>',
   P_EYE = '<path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/>', P_DOWN = '<path d="M6 9l6 6 6-6"/>',
+  P_MIC = '<rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/>',
   P_EYEOFF = '<path d="M3 3l18 18M10.6 5.1A9.8 9.8 0 0 1 12 5c6.5 0 10 7 10 7a17 17 0 0 1-3.2 4.2M6.6 6.6C3.9 8.3 2 12 2 12s3.5 7 10 7c1.8 0 3.4-.5 4.7-1.3"/><path d="M9.9 9.9a3 3 0 0 0 4.2 4.2"/>',
   P_EDIT = '<path d="M4 20h4L19 9a2.8 2.8 0 0 0-4-4L4 16z"/><path d="M13.5 6.5l4 4"/>',
   P_INFO = '<circle cx="12" cy="12" r="9"/><path d="M12 11v5.5M12 7.6v.1"/>';
@@ -844,7 +860,7 @@ async function openSection(key, range) {
   catch { $("#reader").innerHTML = `<div class="page"><div class="empty glass" style="margin-top:60px"><b>Couldn't load this juz</b>Connect to the internet once so it can be saved on your phone.<br><br><button class="chip on" onclick="history.back()">Go back</button></div></div>`; }
 }
 function closeReader() {
-  stopAudio();
+  stopAudio(); if (R?.rc) { clearInterval(rcTimer); micStop(); }
   $("#reader").classList.remove("open");
   $("#player").hidden = true;
   R = null;
@@ -859,11 +875,18 @@ function drawReader() {
   const wordHtml = (a, wi) => colors && a.tw
     ? a.tw[wi].map(([c, t]) => c && TJ_RULES[c] ? `<span class="tj" style="color:${TJ_RULES[c].color}">${esc(t)}</span>` : esc(t)).join("")
     : esc(a.words[wi]);
+  const rc = R.rc, res = rc?.result;
   const html = list.map((a, ai) => {
     const words = a.words.map((w, wi) => {
       const id = `${x.n}:${a.k}:${wi}`;
+      if (res) { // after reciting: show how each word went
+        const r = res[id];
+        if (!r || r.t === "later") return `<span class="w hid" data-w="${id}">${esc(w)}</span>`;
+        return `<span class="w rc-${r.t}" data-w="${id}">${esc(w)}${r.t === "wrong" && r.heard ? `<small class="rc-heard">${esc(r.heard)}</small>` : ""}</span>`;
+      }
       const hid = wi >= hideFrom && !R.shown.has(id);
-      return `<span class="w ${tricky[id] ? "tricky" : ""} ${hid ? "hid" : ""}" data-w="${id}">${wordHtml(a, wi)}</span>`;
+      const here = rc && rc.phase === "listening" && rc.ids[rc.cursor] === id;
+      return `<span class="w ${tricky[id] ? "tricky" : ""} ${hid ? "hid" : ""} ${here ? "rc-here" : ""}" data-w="${id}">${wordHtml(a, wi)}</span>`;
     }).join(" ");
     return `<span class="ay" data-ay="${ai}">${words} <button class="mk ${mem.has(a.k) ? "mem" : ""}" data-mk="${ai}" aria-label="Ayah ${a.k}">${arNum(a.k)}</button></span>`;
   }).join(" ");
@@ -883,7 +906,9 @@ function drawReader() {
     </div>
     ${showBasmala ? `<div class="basmala ar">بِسْمِ ٱللَّهِ ٱلرَّحْمَٰنِ ٱلرَّحِيمِ</div>` : `<div style="height:var(--s5)"></div>`}
     <div class="mushaf ar" id="mushaf">${html}</div>
-    <p class="hint">${R.mode === "read"
+    <p class="hint">${R.rc?.result ? "Green: correct · orange: a different word (what you said is shown small) · red: skipped."
+      : R.rc ? "Recite from memory. The words appear as you reach them."
+      : R.mode === "read"
       ? "Tap an ayah number to play it or mark it memorized. Tap a word you keep getting wrong to highlight it."
       : "Recite from memory. Tap a hidden word to check it, or tap an ayah number to reveal the whole ayah."}</p>
   </div>`;
@@ -891,6 +916,7 @@ function drawReader() {
 }
 function drawPlayer() {
   if (!R || !TXT[R.x.j]) return;
+  if (R.rc) return drawReciteBar();
   const x = R.x, rep = ST.set.rep, list = ayat(x);
   const a = (AU.key === x.key && list[AU.i]) || list[0];
   $("#player").hidden = false;
@@ -900,9 +926,185 @@ function drawPlayer() {
       <button class="chip ${rep !== 1 ? "on" : ""}" id="pRep" aria-label="Repeat each ayah">${rep === 0 ? "∞" : rep + "×"}</button>
       <button class="chip ${ST.set.cont ? "on" : ""}" id="pCont">${ST.set.cont ? "Continue" : "One ayah"}</button>
     </div>
-    <div class="pactions">${R.mode !== "read" ? `<button class="pcover ${R.shown.size ? "" : "off"}" id="rHide" aria-label="Cover all revealed words again">${ICON.s(P_EYEOFF)}</button>` : ""}${status(x) === "done"
+    <div class="pactions"><button class="precite" id="pRecite" aria-label="Recite from memory">${ICON.s(P_MIC)}Recite</button>${R.mode !== "read" ? `<button class="pcover ${R.shown.size ? "" : "off"}" id="rHide" aria-label="Cover all revealed words again">${ICON.s(P_EYEOFF)}</button>` : ""}${status(x) === "done"
       ? `<button class="primary" id="pRev">Log revision</button>`
       : `<button id="pAll">Mark all memorized</button>`}</div>`;
+}
+
+/* ---------- Recite: check your recitation from memory ----------
+   While you recite, the last few seconds are sent to Cloudflare's speech recognition (through the lifeOS
+   relay) every ~2 s, and the words you've reached are revealed. When you tap Done, the whole recording is
+   checked once more and each word is marked correct, different or skipped. Audio isn't stored anywhere. */
+const RELAY_URL = "https://lifeos-relay.mkilany.workers.dev";
+const MIC = { ac: null, stream: null, node: null, src: null, chunks: [], rate: 48000 };
+async function micStart() {
+  MIC.ac = new (window.AudioContext || window.webkitAudioContext)(); // created inside the tap, so iPhone allows it
+  MIC.stream = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: true } });
+  await MIC.ac.resume();
+  MIC.rate = MIC.ac.sampleRate; MIC.chunks = [];
+  MIC.src = MIC.ac.createMediaStreamSource(MIC.stream);
+  MIC.node = MIC.ac.createScriptProcessor(4096, 1, 1); // raw audio, more reliable than Safari's recorder
+  MIC.node.onaudioprocess = (e) => MIC.chunks.push(new Float32Array(e.inputBuffer.getChannelData(0)));
+  MIC.src.connect(MIC.node); MIC.node.connect(MIC.ac.destination);
+}
+function micStop() {
+  try { MIC.node && (MIC.node.onaudioprocess = null); MIC.src?.disconnect(); MIC.node?.disconnect(); } catch {}
+  MIC.stream?.getTracks().forEach((t) => t.stop());
+  MIC.ac?.close?.(); MIC.ac = MIC.stream = MIC.node = MIC.src = null;
+}
+/* Recorded audio (optionally only the last `seconds`) as 16 kHz mono, what speech recognition expects. */
+function micPcm16k(seconds) {
+  let total = MIC.chunks.reduce((n, c) => n + c.length, 0);
+  const want = seconds ? Math.min(total, Math.round(seconds * MIC.rate)) : total;
+  const raw = new Float32Array(want); let o = want, i = MIC.chunks.length - 1;
+  while (o > 0 && i >= 0) { const c = MIC.chunks[i--], take = Math.min(c.length, o); raw.set(c.subarray(c.length - take), o - take); o -= take; }
+  const ratio = MIC.rate / 16000, out = new Float32Array(Math.floor(want / ratio));
+  for (let k = 0; k < out.length; k++) { // average each group of samples (simple, good enough for speech)
+    const a = Math.floor(k * ratio), b = Math.max(a + 1, Math.floor((k + 1) * ratio)); let sum = 0;
+    for (let j = a; j < b && j < want; j++) sum += raw[j];
+    out[k] = sum / (b - a);
+  }
+  return out;
+}
+function wavBlob(pcm) {
+  const buf = new ArrayBuffer(44 + pcm.length * 2), v = new DataView(buf), str = (o, t) => [...t].forEach((c, i) => v.setUint8(o + i, c.charCodeAt(0)));
+  str(0, "RIFF"); v.setUint32(4, 36 + pcm.length * 2, true); str(8, "WAVE"); str(12, "fmt "); v.setUint32(16, 16, true); v.setUint16(20, 1, true); v.setUint16(22, 1, true);
+  v.setUint32(24, 16000, true); v.setUint32(28, 32000, true); v.setUint16(32, 2, true); v.setUint16(34, 16, true); str(36, "data"); v.setUint32(40, pcm.length * 2, true);
+  for (let i = 0; i < pcm.length; i++) v.setInt16(44 + i * 2, Math.max(-1, Math.min(1, pcm[i])) * 0x7fff, true);
+  return new Blob([buf], { type: "audio/wav" });
+}
+async function transcribe(pcm) {
+  const r = await fetch(RELAY_URL + "/transcribe", { method: "POST", headers: { "Content-Type": "audio/wav" }, body: wavBlob(pcm) });
+  const j = await r.json(); if (!r.ok) throw new Error(j.error || r.status);
+  return j.text || "";
+}
+
+/* Comparing words: letters only, alef/ya/ta-marbuta forms unified; the small superscript alef may or may not be a full alef. */
+const RC_MARKS = /[ؐ-ًؚ-ٟۖ-ۭـ]/g;
+const rcNorm = (w) => w.replace(RC_MARKS, "").replace(/[ٱأإآ]/g, "ا").replace(/ى/g, "ي")
+  .replace(/ة/g, "ه").replace(/ؤ/g, "و").replace(/ئ/g, "ي").replace(/[^ء-يٰ]/g, "");
+const rcForms = (w) => { const n = rcNorm(w); return [...new Set([n.replace(/ٰ/g, ""), n.replace(/ٰ/g, "ا")])]; };
+function rcLev(a, b) {
+  const d = Array.from({ length: a.length + 1 }, (_, i) => [i, ...Array(b.length).fill(0)]);
+  for (let j = 1; j <= b.length; j++) d[0][j] = j;
+  for (let i = 1; i <= a.length; i++) for (let j = 1; j <= b.length; j++) d[i][j] = Math.min(d[i - 1][j] + 1, d[i][j - 1] + 1, d[i - 1][j - 1] + (a[i - 1] === b[j - 1] ? 0 : 1));
+  return d[a.length][b.length];
+}
+// Short words must match exactly (يلد vs يولد is a real mistake); longer words may differ slightly in spelling style.
+const rcClose = (a, b) => a === b || (Math.min(a.length, b.length) > 4 && 1 - rcLev(a, b) / Math.max(a.length, b.length) >= 0.8);
+const rcSame = (A, B) => A.some((a) => B.some((b) => rcClose(a, b)));
+const RC_BISMILLAH = "بسم الله الرحمن الرحيم";
+const heardWords = (text) => text.split(/\s+/).map((w) => ({ w, f: rcForms(w) })).filter((x) => x.f[0]);
+
+/* Live: find where the last few seconds fit, near where you were, and move the reveal point there. */
+function rcFollow(text) {
+  const rc = R.rc, H = heardWords(text);
+  if (!H.length) return;
+  const lo = Math.max(0, rc.cursor - 4), hi = Math.min(rc.forms.length, rc.cursor + 30);
+  const E = rc.forms.slice(lo, hi), S = Array.from({ length: E.length + 1 }, () => Array(H.length + 1).fill(0));
+  let best = 0, bi = 0;
+  for (let i = 1; i <= E.length; i++) for (let j = 1; j <= H.length; j++) {
+    S[i][j] = Math.max(0, S[i - 1][j - 1] + (rcSame(E[i - 1], H[j - 1].f) ? 2 : -1), S[i - 1][j] - 1, S[i][j - 1] - 1);
+    if (S[i][j] > best) { best = S[i][j]; bi = i; }
+  }
+  if (best >= (H.length > 1 ? 4 : 2)) rc.cursor = Math.max(rc.cursor, lo + bi);
+}
+/* Final: word-by-word alignment of the whole recitation against the words (like a diff). */
+function rcCompare(text) {
+  const rc = R.rc;
+  let H = heardWords(text);
+  if (H.length >= 4 && H.slice(0, 4).map((x) => x.f[0]).join(" ") === RC_BISMILLAH && rc.forms.slice(0, 4).map((f) => f[0]).join(" ") !== RC_BISMILLAH) H = H.slice(4);
+  const E = rc.forms, n = E.length, m = H.length, c = Array.from({ length: n + 1 }, () => Array(m + 1).fill(0));
+  for (let i = 0; i <= n; i++) c[i][0] = i;
+  for (let j = 0; j <= m; j++) c[0][j] = j;
+  for (let i = 1; i <= n; i++) for (let j = 1; j <= m; j++) c[i][j] = Math.min(c[i - 1][j] + 1, c[i][j - 1] + 1, c[i - 1][j - 1] + (rcSame(E[i - 1], H[j - 1].f) ? 0 : 1));
+  const res = {}; let i = n, j = m, extra = 0;
+  while (i > 0 || j > 0) {
+    if (i > 0 && j > 0 && c[i][j] === c[i - 1][j - 1] + (rcSame(E[i - 1], H[j - 1].f) ? 0 : 1)) {
+      res[rc.ids[i - 1]] = rcSame(E[i - 1], H[j - 1].f) ? { t: "ok" } : { t: "wrong", heard: H[j - 1].w }; i--; j--;
+    } else if (i > 0 && c[i][j] === c[i - 1][j] + 1) { res[rc.ids[i - 1]] = { t: "missing" }; i--; }
+    else { extra++; j--; }
+  }
+  // Words after the last one you said weren't recited yet (you stopped early) — not mistakes.
+  let last = -1; rc.ids.forEach((id, k) => { if (res[id].t !== "missing") last = k; });
+  rc.ids.forEach((id, k) => { if (k > last) res[id] = { t: "later" }; });
+  // Waqf signs and other marks have no letters: show them as correct.
+  for (const a of ayat(R.x)) a.words.forEach((_, wi) => { const id = `${R.x.n}:${a.k}:${wi}`; if (!res[id] && last >= 0) res[id] = { t: "mark" }; });
+  const vals = rc.ids.map((id) => res[id].t);
+  return { res, ok: vals.filter((t) => t === "ok").length, wrong: vals.filter((t) => t === "wrong").length, missing: vals.filter((t) => t === "missing").length, said: last + 1, extra };
+}
+
+let rcTimer = null, rcBusy = false;
+async function reciteStart() {
+  if (R.rc) return;
+  stopAudio();
+  const ids = [], forms = [];
+  for (const a of ayat(R.x)) a.words.forEach((w, wi) => { const f = rcForms(w); if (f[0]) { ids.push(`${R.x.n}:${a.k}:${wi}`); forms.push(f); } });
+  R.rc = { phase: "starting", ids, forms, cursor: 0, t0: Date.now() };
+  R.mode = "test"; R.shown.clear(); drawReader();
+  try { await micStart(); }
+  catch { micStop(); R.rc = null; drawReader(); alert("Hifz needs the microphone to check your recitation. Allow it when your iPhone asks, or in Settings → Safari → Microphone."); return; }
+  R.rc.phase = "listening"; R.rc.t0 = Date.now(); drawReader();
+  rcTimer = setInterval(rcTick, 2000);
+}
+async function rcTick() {
+  const rc = R?.rc; if (!rc || rc.phase !== "listening") return;
+  updateReciteClock();
+  if (rcBusy || (Date.now() - rc.t0) < 1500) return;
+  rcBusy = true;
+  try {
+    const before = rc.cursor;
+    rcFollow(await transcribe(micPcm16k(7)));
+    if (R?.rc === rc && rc.phase === "listening" && rc.cursor !== before) {
+      rc.ids.slice(0, rc.cursor).forEach((id) => R.shown.add(id));
+      drawReader();
+      document.querySelector(".rc-here")?.scrollIntoView({ block: "center", behavior: "smooth" });
+    }
+  } catch { /* a missed live update is fine; the final check covers everything */ }
+  rcBusy = false;
+}
+async function reciteDone() {
+  const rc = R.rc; if (!rc || rc.phase !== "listening") return;
+  clearInterval(rcTimer); rc.phase = "checking"; drawPlayer();
+  const pcm = micPcm16k(); micStop();
+  try {
+    const parts = []; // check in pieces of ~28 s (what the speech model handles best)
+    for (let o = 0; o < pcm.length; o += 16000 * 28) parts.push(await transcribe(pcm.subarray(o, Math.min(pcm.length, o + 16000 * 28))));
+    if (R?.rc !== rc) return;
+    const out = rcCompare(parts.join(" "));
+    if (!out.said) { rc.phase = "empty"; drawReader(); return; }
+    rc.phase = "result"; rc.result = out.res; rc.summary = out; drawReader();
+    document.querySelector(".rc-wrong, .rc-missing")?.scrollIntoView({ block: "center", behavior: "smooth" });
+  } catch { rc.phase = "error"; drawPlayer(); }
+}
+function reciteClose() { clearInterval(rcTimer); micStop(); if (R) { R.rc = null; R.shown.clear(); drawReader(); } }
+function updateReciteClock() {
+  const el = $("#rcClock"); if (!el || !R?.rc) return;
+  const s = Math.floor((Date.now() - R.rc.t0) / 1000); el.textContent = `${Math.floor(s / 60)}:${String(s % 60).padStart(2, "0")}`;
+}
+function drawReciteBar() {
+  const rc = R.rc;
+  let html;
+  if (rc.phase === "starting") html = `<div class="rcbar"><div class="rcinfo"><b>Starting…</b><span>Allow the microphone if asked</span></div><button class="chip" id="rcCancel">Cancel</button></div>`;
+  else if (rc.phase === "listening") {
+    const ay = rc.ids[Math.min(rc.cursor, rc.ids.length - 1)].split(":")[1];
+    html = `<div class="rcbar"><span class="rcdot"></span><div class="rcinfo"><b>Listening · Ayah ${ay}</b><span>Recite from memory. Words appear as you go. <i id="rcClock">0:00</i></span></div></div>
+      <div class="pactions"><button id="rcCancel">Cancel</button><button class="primary" id="rcDone">Done</button></div>`;
+  }
+  else if (rc.phase === "checking") html = `<div class="rcbar"><div class="spin sm"></div><div class="rcinfo"><b>Checking your recitation…</b><span>Comparing every word</span></div></div>`;
+  else if (rc.phase === "error") html = `<div class="rcbar"><div class="rcinfo"><b>Couldn't check it</b><span>Check your connection and try again.</span></div></div>
+      <div class="pactions"><button id="rcClose">Close</button><button class="primary" id="rcAgain">Try again</button></div>`;
+  else if (rc.phase === "empty") html = `<div class="rcbar"><div class="rcinfo"><b>Didn't catch that</b><span>Recite a little louder, close to the phone.</span></div></div>
+      <div class="pactions"><button id="rcClose">Close</button><button class="primary" id="rcAgain">Try again</button></div>`;
+  else {
+    const o = rc.summary, issues = o.wrong + o.missing;
+    const title = issues ? [o.wrong && `${o.wrong} different`, o.missing && `${o.missing} skipped`].filter(Boolean).join(" · ") : "No mistakes. Masha'Allah!";
+    const sub = `${o.ok} of ${o.said} words right${o.said < rc.ids.length ? ` · stopped at word ${o.said} of ${rc.ids.length}` : ""}`;
+    html = `<div class="rcbar"><span class="rcbadge ${issues ? "bad" : "good"}">${issues ? "!" : "✓"}</span><div class="rcinfo"><b>${title}</b><span>${sub}</span></div></div>
+      <div class="pactions"><button id="rcClose">Close</button>${issues ? `<button id="rcTricky">Save as tricky</button>` : ""}<button class="primary" id="rcAgain">Again</button></div>`;
+  }
+  $("#player").hidden = false;
+  $("#player").innerHTML = html;
 }
 
 /* ---------- Audio ---------- */
@@ -1083,7 +1285,7 @@ $("#reader").addEventListener("click", (e) => {
   if (!R || !TXT[R.x.j]) return;
   if (e.target.closest("#rTajweed")) return legendSheet();
   if (e.target.closest("#rMore")) return moreSheet();
-  const m = e.target.closest("[data-m]"); if (m) { R.mode = m.dataset.m; R.shown.clear(); drawReader(); return; }
+  const m = e.target.closest("[data-m]"); if (m) { if (R.rc) { clearInterval(rcTimer); micStop(); R.rc = null; } R.mode = m.dataset.m; R.shown.clear(); drawReader(); return; }
   const mk = e.target.closest("[data-mk]"); if (mk) return ayahSheet(+mk.dataset.mk);
   const w = e.target.closest("[data-w]");
   if (w) {
@@ -1095,6 +1297,16 @@ $("#reader").addEventListener("click", (e) => {
 });
 $("#player").addEventListener("click", (e) => {
   if (!R) return;
+  if (e.target.closest("#pRecite")) return reciteStart();
+  if (e.target.closest("#rcDone")) return reciteDone();
+  if (e.target.closest("#rcCancel") || e.target.closest("#rcClose")) return reciteClose();
+  if (e.target.closest("#rcAgain")) { reciteClose(); return reciteStart(); }
+  if (e.target.closest("#rcTricky")) {
+    const res = R.rc?.result || {}; let n = 0;
+    for (const [id, r] of Object.entries(res)) if (r.t === "wrong" || r.t === "missing") { ST.tricky[id] = 1; n++; }
+    save(); toast(`${n} word${n === 1 ? "" : "s"} saved as tricky`); reciteClose(); return;
+  }
+  if (R.rc) return;
   if (e.target.closest("#rHide")) { if (R.shown.size) { R.shown.clear(); drawReader(); toast("All words covered"); } return; } // cover every revealed word again
   if (e.target.closest("#pPlay")) {
     if (!AU.on || AU.key !== R.x.key) playFrom(0);
