@@ -11,6 +11,8 @@
   POST /prayers   { id, sub, items: [{ at, title, body }] }  → replace the upcoming prayer notifications
   POST /homework  { id, sub, items: [{ at, title, body }] }  → replace the upcoming homework reminders
                                                                  (empty list = turn them off)
+  POST /transcribe  (body: WAV audio, ≤ 8 MB)   → { text }  speech-to-text with Cloudflare's Whisper, for the
+                                                  recitation test. Audio is processed and not stored.
 */
 
 import { DurableObject } from "cloudflare:workers";
@@ -33,6 +35,16 @@ export default {
     const url = new URL(request.url);
     const reply = (status, data) => new Response(JSON.stringify(data), { status, headers: { ...cors, "Content-Type": "application/json" } });
 
+    if (request.method === "POST" && url.pathname === "/transcribe") {
+      if (!ALLOWED_ORIGINS.includes(origin)) return reply(403, { error: "forbidden" });
+      const buf = await request.arrayBuffer();
+      if (!buf.byteLength || buf.byteLength > 8 * 1024 * 1024) return reply(400, { error: "audio missing or too large" });
+      const started = Date.now();
+      try {
+        const out = await env.AI.run("@cf/openai/whisper-large-v3-turbo", { audio: toBase64(buf), language: "ar", task: "transcribe" });
+        return reply(200, { text: out.text || "", ms: Date.now() - started });
+      } catch (err) { return reply(502, { error: String(err).slice(0, 200) }); }
+    }
     if (request.method !== "POST" || !["/schedule", "/cancel", "/prayers", "/homework"].includes(url.pathname)) return reply(404, { error: "not found" });
     let body;
     try { body = await request.json(); } catch { return reply(400, { error: "bad json" }); }
@@ -94,6 +106,12 @@ export class Timer extends DurableObject {
     if (rest.length) { await this.ctx.storage.put("jobs", rest); await this.ctx.storage.setAlarm(rest[0].at); }
     else await this.ctx.storage.delete(["sub", "jobs"]);
   }
+}
+
+function toBase64(buf) {
+  const bytes = new Uint8Array(buf); let s = "";
+  for (let i = 0; i < bytes.length; i += 0x8000) s += String.fromCharCode.apply(null, bytes.subarray(i, i + 0x8000));
+  return btoa(s);
 }
 
 /* ---------------- Web Push (RFC 8291 encryption + RFC 8292 VAPID) ---------------- */

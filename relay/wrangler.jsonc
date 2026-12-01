@@ -4,6 +4,7 @@
   "main": "src/index.js",
   "compatibility_date": "2025-11-01",
   "workers_dev": true,
+  "ai": { "binding": "AI" },
   "durable_objects": { "bindings": [{ "name": "TIMERS", "class_name": "Timer" }] },
   "migrations": [{ "tag": "v1", "new_sqlite_classes": ["Timer"] }],
   "vars": {

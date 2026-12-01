@@ -1,0 +1,315 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover">
+<title>Recitation test</title>
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="lifeOS">
+<meta name="theme-color" content="#121214">
+<link rel="manifest" href="../../manifest.webmanifest">
+<link rel="apple-touch-icon" href="../../icon-180.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Amiri+Quran&display=swap" rel="stylesheet">
+<style>
+  html { touch-action: manipulation; }
+  :root {
+    --s1: 4px; --s2: 8px; --s3: 12px; --s4: 16px; --s5: 24px; --s6: 32px;
+    --bg: #121214; --glass: rgba(255,255,255,0.055); --line: rgba(255,255,255,0.08);
+    --text: #F2F2F7; --muted: #8E8E93; --accent: #AFA9EC; --accent-1: #8B83F0; --accent-2: #5B4FC9; --blue: #4F7BF0; --soft: #2E2650;
+    --good: #5DCAA5; --warn: #F0997B; --bad: #FF8A8E;
+  }
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  html { background: var(--bg); }
+  body { margin: 0; min-height: 100vh; color: var(--text); font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", system-ui, sans-serif; -webkit-font-smoothing: antialiased;
+    background: radial-gradient(110% 50% at 50% -10%, rgba(127,119,221,0.28), transparent 60%), var(--bg); background-attachment: fixed; }
+  button, select { font: inherit; color: inherit; }
+  button { border: none; background: none; cursor: pointer; padding: 0; }
+  .glass { background: var(--glass); border: 1px solid var(--line); -webkit-backdrop-filter: blur(24px); backdrop-filter: blur(24px); }
+  .ar { font-family: "Amiri Quran", "Geeza Pro", serif; direction: rtl; }
+
+  .page { padding: calc(env(safe-area-inset-top) + 14px) 18px calc(env(safe-area-inset-bottom) + var(--s6)); max-width: 560px; margin: 0 auto; }
+  .topbar { display: flex; align-items: center; justify-content: space-between; height: 40px; margin-bottom: var(--s3); }
+  .back { text-decoration: none; display: flex; align-items: center; gap: 2px; color: var(--accent); font-size: 17px; }
+  .back svg { width: 22px; height: 22px; stroke: var(--accent); }
+  h1 { font-size: 34px; font-weight: 700; letter-spacing: -0.8px; margin: 0; display: flex; align-items: center; gap: var(--s3); }
+  .beta { font-size: 12px; font-weight: 700; letter-spacing: .6px; color: var(--accent); background: var(--soft); padding: 4px 8px; border-radius: 7px; }
+  .sub { font-size: 15px; color: var(--muted); margin: var(--s1) 0 var(--s5); line-height: 1.45; }
+
+  .row { display: flex; gap: var(--s2); align-items: center; margin-bottom: var(--s4); }
+  select { flex: 1; height: 46px; border-radius: 14px; border: 1px solid var(--line); background: rgba(255,255,255,.06); padding: 0 var(--s3); font-size: 16px; appearance: none; -webkit-appearance: none; }
+  .toggle { height: 46px; padding: 0 var(--s4); border-radius: 14px; background: rgba(255,255,255,.07); font-size: 14px; font-weight: 600; color: var(--muted); white-space: nowrap; }
+  .toggle.on { background: var(--soft); color: var(--accent); }
+
+  .card { border-radius: 22px; padding: var(--s4); margin-bottom: var(--s3); }
+  .quran { font-size: 26px; line-height: 2.2; text-align: justify; text-align-last: center; }
+  .quran.hidden { filter: blur(9px); user-select: none; }
+  .mk { font-family: -apple-system, system-ui; font-size: .55em; color: var(--muted); border: 1.5px solid rgba(255,255,255,.2); border-radius: 50%; display: inline-grid; place-items: center; min-width: 1.6em; height: 1.6em; margin: 0 .2em; vertical-align: .2em; }
+
+  .recbox { display: grid; justify-items: center; gap: var(--s3); margin: var(--s5) 0; }
+  .mic { width: 92px; height: 92px; border-radius: 50%; display: grid; place-items: center; background: linear-gradient(145deg, var(--accent-1), var(--accent-2)); box-shadow: 0 14px 34px -10px rgba(91,79,201,.85); transition: transform .15s; position: relative; }
+  .mic:active { transform: scale(.94); }
+  .mic svg { width: 36px; height: 36px; stroke: #fff; }
+  .mic.rec { background: linear-gradient(145deg, #FF6B6B, #C93C3C); box-shadow: 0 14px 34px -10px rgba(201,60,60,.85); }
+  .mic.rec::after { content: ""; position: absolute; inset: -8px; border-radius: 50%; border: 2px solid rgba(255,107,107,.5); animation: pulse 1.4s ease-out infinite; }
+  @keyframes pulse { from { transform: scale(.9); opacity: 1; } to { transform: scale(1.25); opacity: 0; } }
+  .rechint { font-size: 15px; color: var(--muted); font-variant-numeric: tabular-nums; }
+  .links { display: flex; gap: var(--s4); justify-content: center; flex-wrap: wrap; }
+  .link { color: var(--accent); font-size: 14px; font-weight: 600; }
+  audio { width: 100%; margin-bottom: var(--s3); }
+
+  .engine { border-radius: 22px; padding: var(--s4); margin-bottom: var(--s3); display: grid; gap: var(--s3); }
+  .ehead { display: flex; align-items: flex-start; justify-content: space-between; gap: var(--s3); }
+  .ename { font-size: 17px; font-weight: 700; }
+  .edesc { font-size: 12px; color: var(--muted); margin-top: 2px; line-height: 1.4; }
+  .score { text-align: right; flex: none; }
+  .score b { font-size: 26px; font-weight: 700; letter-spacing: -.5px; display: block; line-height: 1; }
+  .score span { font-size: 12px; color: var(--muted); }
+  .status { font-size: 14px; color: var(--muted); }
+  .bar { height: 5px; border-radius: 3px; background: rgba(255,255,255,.08); overflow: hidden; }
+  .bar i { display: block; height: 100%; background: linear-gradient(90deg, var(--accent-1), var(--blue)); transition: width .2s; }
+  .heard { font-size: 13px; color: var(--muted); }
+  .heard .ar { font-size: 19px; color: var(--text); line-height: 1.9; display: block; }
+  .words { font-size: 24px; line-height: 2.3; text-align: right; }
+  .wd { border-radius: 6px; padding: 0 3px; }
+  .wd.ok { color: var(--good); }
+  .wd.wrong { color: var(--warn); background: rgba(240,153,123,.14); }
+  .wd.missing { color: var(--bad); text-decoration: line-through; opacity: .8; }
+  .wd.extra { color: var(--muted); font-size: .75em; border: 1px dashed rgba(255,255,255,.25); }
+  .wd small { font-size: .55em; color: var(--warn); display: inline-block; margin: 0 2px; }
+  .legend { display: flex; gap: var(--s3); flex-wrap: wrap; font-size: 12px; color: var(--muted); }
+  .legend i { display: inline-block; width: 9px; height: 9px; border-radius: 50%; margin-right: 4px; vertical-align: 0; }
+  .btn { height: 44px; padding: 0 var(--s4); border-radius: 13px; font-size: 15px; font-weight: 600; background: rgba(255,255,255,.08); }
+  .btn.primary { background: linear-gradient(145deg, var(--accent-1), var(--accent-2)); }
+  .note { font-size: 13px; color: var(--muted); line-height: 1.5; margin: var(--s4) var(--s1); }
+</style>
+</head>
+<body>
+<div class="page">
+  <div class="topbar">
+    <a class="back" href="../../" aria-label="Back to lifeOS"><svg viewBox="0 0 24 24" fill="none" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"/></svg>lifeOS</a>
+  </div>
+  <h1>Recitation test <span class="beta">TEST</span></h1>
+  <div class="sub">Recite a surah and compare two ways of checking it: Cloudflare's speech recognition and a Quran-trained model on your phone.</div>
+
+  <div class="row">
+    <select id="surah" aria-label="Surah"></select>
+    <button class="toggle" id="showText" aria-pressed="false">Show text</button>
+  </div>
+  <div class="card glass"><div class="quran ar hidden" id="quran">…</div></div>
+
+  <div class="recbox">
+    <button class="mic" id="mic" aria-label="Start recording"><svg viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg></button>
+    <div class="rechint" id="rechint">Tap and recite the surah</div>
+    <div class="links"><button class="link" id="sample">Try with a reciter sample instead</button></div>
+  </div>
+  <audio id="player" controls hidden></audio>
+
+  <div id="engines"></div>
+  <div class="legend" id="legend" hidden><span><i style="background:var(--good)"></i>Correct</span><span><i style="background:var(--warn)"></i>Different word</span><span><i style="background:var(--bad)"></i>Skipped</span><span><i style="border:1px dashed #888"></i>Extra</span></div>
+  <p class="note">This checks <b>words</b> (skipped, wrong or extra), not tajweed. Your recording is checked by Cloudflare (your own account) and by the model on your phone; it isn't saved anywhere.</p>
+</div>
+
+<script type="module">
+const $ = (s) => document.querySelector(s);
+const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+const arNum = (n) => String(n).replace(/\d/g, (d) => "٠١٢٣٤٥٦٧٨٩"[d]);
+const RELAY = "https://lifeos-relay.mkilany.workers.dev";
+const LOCAL_MODEL = "Sharjeelbaig/whisper-tiny-ar-quran-onnx"; // Tarteel's Quran-trained Whisper (tiny), Apache-2.0
+const SURAHS = [[1, "Al-Fatiha"], [112, "Al-Ikhlas"], [113, "Al-Falaq"], [114, "An-Nas"], [108, "Al-Kawthar"], [103, "Al-Asr"], [110, "An-Nasr"], [97, "Al-Qadr"]];
+
+/* ---------- Surah text ---------- */
+let AYAT = []; // [{ k, num, words }]
+const bare = (x) => (x || "").replace(/[ً-ٰٟۖ-ۭ]/g, "");
+async function loadSurah(n) {
+  $("#quran").textContent = "…";
+  const url = `https://api.alquran.cloud/v1/surah/${n}/quran-uthmani`;
+  let json;
+  try { const c = await caches.open("quran-text-v1"); const hit = await c.match(url); json = hit ? await hit.json() : null; if (!json) { const r = await fetch(url); await c.put(url, r.clone()); json = await r.json(); } }
+  catch { json = await (await fetch(url)).json(); }
+  AYAT = json.data.ayahs.map((a) => {
+    let w = a.text.replace(/^﻿/, "").split(/\s+/).filter(Boolean);
+    if (a.numberInSurah === 1 && n !== 1 && w.length > 4 && w.slice(0, 4).map(bare).join(" ") === "بسم ٱلله ٱلرحمن ٱلرحيم") w = w.slice(4);
+    return { k: a.numberInSurah, num: a.number, words: w };
+  });
+  $("#quran").innerHTML = AYAT.map((a) => `${a.words.map(esc).join(" ")} <span class="mk">${arNum(a.k)}</span>`).join(" ");
+}
+
+/* ---------- Matching: compare what was heard with the real words ---------- */
+// Letters only: drop vowels and Quranic marks, unify alef/ya/ta-marbuta forms so spelling styles don't count as mistakes.
+const MARKS = /[ؐ-ًؚ-ٟۖ-ۭـ]/g;
+const norm = (w) => w.replace(MARKS, "").replace(/[ٱأإآ]/g, "ا").replace(/ى/g, "ي")
+  .replace(/ة/g, "ه").replace(/ؤ/g, "و").replace(/ئ/g, "ي").replace(/[^ء-يٰ]/g, "");
+// The small superscript alef (U+0670, as in مَٰلِكِ) may be written with or without a full alef: keep both forms.
+const forms = (w) => { const n = norm(w); return [...new Set([n.replace(/ٰ/g, ""), n.replace(/ٰ/g, "ا")])]; };
+function lev(a, b) {
+  const d = Array.from({ length: a.length + 1 }, (_, i) => [i, ...Array(b.length).fill(0)]);
+  for (let j = 1; j <= b.length; j++) d[0][j] = j;
+  for (let i = 1; i <= a.length; i++) for (let j = 1; j <= b.length; j++) d[i][j] = Math.min(d[i - 1][j] + 1, d[i][j - 1] + 1, d[i - 1][j - 1] + (a[i - 1] === b[j - 1] ? 0 : 1));
+  return d[a.length][b.length];
+}
+// Short words must match exactly (يلد vs يولد is a real mistake); longer words may differ slightly in spelling style.
+const close = (a, b) => a === b || (Math.min(a.length, b.length) > 4 && 1 - lev(a, b) / Math.max(a.length, b.length) >= 0.8);
+const similar = (A, B) => A.some((a) => B.some((b) => close(a, b)));
+const BISMILLAH = "بسم الله الرحمن الرحيم";
+/* Word-level alignment (like a diff): each expected word is correct, different, or skipped; leftover heard words are extra. */
+function compare(expected, heardText) {
+  const exp = expected.map((w) => ({ w, n: forms(w) })).filter((x) => x.n[0]);
+  let heard = heardText.split(/\s+/).map((w) => ({ w, n: forms(w) })).filter((x) => x.n[0]);
+  // A recited Bismillah at the start isn't a mistake (except in Al-Fatiha, where it's the first ayah)
+  if (heard.length >= 4 && heard.slice(0, 4).map((x) => x.n[0]).join(" ") === BISMILLAH && exp.slice(0, 4).map((x) => x.n[0]).join(" ") !== BISMILLAH) heard = heard.slice(4);
+  const E = exp.length, H = heard.length, cost = Array.from({ length: E + 1 }, () => Array(H + 1).fill(0));
+  for (let i = 0; i <= E; i++) cost[i][0] = i;
+  for (let j = 0; j <= H; j++) cost[0][j] = j;
+  for (let i = 1; i <= E; i++) for (let j = 1; j <= H; j++)
+    cost[i][j] = Math.min(cost[i - 1][j] + 1, cost[i][j - 1] + 1, cost[i - 1][j - 1] + (similar(exp[i - 1].n, heard[j - 1].n) ? 0 : 1));
+  const out = []; let i = E, j = H;
+  while (i > 0 || j > 0) {
+    if (i > 0 && j > 0 && cost[i][j] === cost[i - 1][j - 1] + (similar(exp[i - 1].n, heard[j - 1].n) ? 0 : 1)) {
+      out.push(similar(exp[i - 1].n, heard[j - 1].n) ? { t: "ok", w: exp[i - 1].w } : { t: "wrong", w: exp[i - 1].w, heard: heard[j - 1].w }); i--; j--;
+    } else if (i > 0 && cost[i][j] === cost[i - 1][j] + 1) { out.push({ t: "missing", w: exp[i - 1].w }); i--; }
+    else { out.push({ t: "extra", w: heard[j - 1].w }); j--; }
+  }
+  out.reverse();
+  return { ops: out, correct: out.filter((o) => o.t === "ok").length, total: E };
+}
+
+/* ---------- Audio: record, then turn into 16 kHz mono for both checkers ---------- */
+let rec = null, chunks = [], t0 = 0, tick = null;
+async function toPcm16k(arrayBuffer) {
+  const ac = new (window.AudioContext || window.webkitAudioContext)();
+  const decoded = await ac.decodeAudioData(arrayBuffer.slice(0));
+  ac.close?.();
+  const off = new OfflineAudioContext(1, Math.ceil(decoded.duration * 16000), 16000);
+  const src = off.createBufferSource(); src.buffer = decoded; src.connect(off.destination); src.start();
+  return (await off.startRendering()).getChannelData(0);
+}
+function toWav(pcm) {
+  const buf = new ArrayBuffer(44 + pcm.length * 2), v = new DataView(buf), str = (o, s) => [...s].forEach((c, i) => v.setUint8(o + i, c.charCodeAt(0)));
+  str(0, "RIFF"); v.setUint32(4, 36 + pcm.length * 2, true); str(8, "WAVE"); str(12, "fmt "); v.setUint32(16, 16, true); v.setUint16(20, 1, true); v.setUint16(22, 1, true);
+  v.setUint32(24, 16000, true); v.setUint32(28, 32000, true); v.setUint16(32, 2, true); v.setUint16(34, 16, true); str(36, "data"); v.setUint32(40, pcm.length * 2, true);
+  for (let i = 0; i < pcm.length; i++) v.setInt16(44 + i * 2, Math.max(-1, Math.min(1, pcm[i])) * 0x7fff, true);
+  return new Blob([buf], { type: "audio/wav" });
+}
+async function startRec() {
+  let stream;
+  try { stream = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: false, noiseSuppression: true } }); }
+  catch { alert("Microphone access is needed. Allow it when your iPhone asks, or in Settings → Safari → Microphone."); return; }
+  chunks = []; rec = new MediaRecorder(stream);
+  rec.ondataavailable = (e) => e.data.size && chunks.push(e.data);
+  rec.onstop = async () => {
+    stream.getTracks().forEach((t) => t.stop());
+    const blob = new Blob(chunks, { type: rec.mimeType || "audio/mp4" });
+    $("#player").src = URL.createObjectURL(blob); $("#player").hidden = false;
+    $("#rechint").textContent = "Checking…";
+    try { await checkAll(await toPcm16k(await blob.arrayBuffer())); } catch (e) { $("#rechint").textContent = "Couldn't read the recording. Try again."; }
+  };
+  rec.start(); t0 = Date.now();
+  $("#mic").classList.add("rec"); $("#mic").setAttribute("aria-label", "Stop recording");
+  tick = setInterval(() => { const s = Math.floor((Date.now() - t0) / 1000); $("#rechint").textContent = `Recording ${Math.floor(s / 60)}:${String(s % 60).padStart(2, "0")} · tap to stop`; }, 250);
+}
+function stopRec() { clearInterval(tick); $("#mic").classList.remove("rec"); $("#mic").setAttribute("aria-label", "Start recording"); rec?.state === "recording" && rec.stop(); }
+$("#mic").onclick = () => (rec?.state === "recording" ? stopRec() : startRec());
+
+/* Reciter sample (Mishary Alafasy), joined ayah by ayah, to check the checkers themselves. */
+$("#sample").onclick = async () => {
+  $("#rechint").textContent = "Loading the reciter sample…";
+  // everyayah.com serves the same Alafasy recitation and allows web pages to download it (file name: SSSAAA.mp3)
+  const n = String($("#surah").value).padStart(3, "0");
+  let parts;
+  try { parts = await Promise.all(AYAT.map(async (a) => toPcm16k(await (await fetch(`https://everyayah.com/data/Alafasy_128kbps/${n}${String(a.k).padStart(3, "0")}.mp3`)).arrayBuffer()))); }
+  catch { $("#rechint").textContent = "Couldn't load the reciter sample. Check your connection."; return; }
+  const pcm = new Float32Array(parts.reduce((n, p) => n + p.length, 0)); let o = 0; for (const p of parts) { pcm.set(p, o); o += p.length; }
+  $("#player").src = URL.createObjectURL(toWav(pcm)); $("#player").hidden = false;
+  $("#rechint").textContent = "Checking the reciter sample…";
+  await checkAll(pcm);
+};
+
+/* ---------- The two checkers ---------- */
+const ENGINES = {
+  cloud: { name: "Cloudflare", desc: "Whisper large-v3 turbo · general Arabic · runs on your Cloudflare" },
+  local: { name: "On your phone", desc: "Whisper tiny, trained on Quran recitation · private, offline · ~63 MB once" },
+};
+function drawEngine(id, state) {
+  const e = ENGINES[id];
+  let body = "";
+  if (state.status) body += `<div class="status">${esc(state.status)}</div>`;
+  if (state.progress != null) body += `<div class="bar"><i style="width:${Math.round(state.progress)}%"></i></div>`;
+  if (state.prepare) body += `<div><button class="btn primary" data-prepare>Download model (~63 MB)</button></div>`;
+  if (state.result) {
+    const r = state.result;
+    body += `<div class="heard">Heard:<span class="ar">${esc(r.text) || "—"}</span></div>
+      <div class="words ar">${r.cmp.ops.map((o) => o.t === "wrong" ? `<span class="wd wrong">${esc(o.w)}<small>(${esc(o.heard)})</small></span>` : `<span class="wd ${o.t}">${esc(o.w)}</span>`).join(" ")}</div>`;
+  }
+  const score = state.result ? `<div class="score"><b>${Math.round((state.result.cmp.correct / state.result.cmp.total) * 100)}%</b><span>${state.result.cmp.correct}/${state.result.cmp.total} words · ${(state.result.ms / 1000).toFixed(1)} s</span></div>` : "";
+  let el = document.getElementById("eng-" + id);
+  if (!el) { el = document.createElement("section"); el.id = "eng-" + id; el.className = "engine glass"; $("#engines").appendChild(el); }
+  el.innerHTML = `<div class="ehead"><div><div class="ename">${e.name}</div><div class="edesc">${e.desc}</div></div>${score}</div>${body}`;
+}
+const expectedWords = () => AYAT.flatMap((a) => a.words);
+
+async function runCloud(pcm) {
+  drawEngine("cloud", { status: "Sending to Cloudflare…" });
+  const t = performance.now();
+  try {
+    const r = await fetch(RELAY + "/transcribe", { method: "POST", headers: { "Content-Type": "audio/wav" }, body: toWav(pcm) });
+    const j = await r.json(); if (!r.ok) throw new Error(j.error || r.status);
+    drawEngine("cloud", { result: { text: j.text, ms: performance.now() - t, cmp: compare(expectedWords(), j.text) } });
+  } catch (err) { drawEngine("cloud", { status: `Couldn't reach Cloudflare (${err.message}).` }); }
+}
+
+let asr = null, loadingModel = null;
+async function loadModel() {
+  if (asr) return asr;
+  if (loadingModel) return loadingModel;
+  loadingModel = (async () => {
+    const { pipeline, env } = await import("https://cdn.jsdelivr.net/npm/@huggingface/transformers@3.7.1");
+    env.allowLocalModels = false;
+    const files = {};
+    asr = await pipeline("automatic-speech-recognition", LOCAL_MODEL, {
+      dtype: { encoder_model: "fp32", decoder_model_merged: "q8" } /* q8 encoder needs ConvInteger, unsupported in browsers */, device: "wasm",
+      progress_callback: (p) => {
+        if (p.status === "progress" && p.total) { files[p.file] = [p.loaded, p.total];
+          const [l, tt] = Object.values(files).reduce((a, [x, y]) => [a[0] + x, a[1] + y], [0, 0]);
+          drawEngine("local", { status: `Downloading the model… ${(l / 1e6).toFixed(0)} MB`, progress: (l / tt) * 100 }); }
+      },
+    });
+    try { localStorage.setItem("recite.modelReady", "1"); } catch {}
+    return asr;
+  })();
+  return loadingModel;
+}
+async function runLocal(pcm) {
+  const ready = (() => { try { return localStorage.getItem("recite.modelReady") === "1"; } catch { return false; } })();
+  if (!asr && !ready && !loadingModel) { pendingPcm = pcm; drawEngine("local", { status: "The on-phone model needs a one-time download.", prepare: true }); return; }
+  try {
+    drawEngine("local", { status: asr ? "Listening on your phone…" : "Loading the model…" });
+    const model = await loadModel();
+    drawEngine("local", { status: "Listening on your phone…" });
+    const t = performance.now();
+    const out = await model(pcm, { language: "arabic", task: "transcribe", chunk_length_s: 30, stride_length_s: 5 });
+    drawEngine("local", { result: { text: out.text.trim(), ms: performance.now() - t, cmp: compare(expectedWords(), out.text) } });
+  } catch (err) { drawEngine("local", { status: `The on-phone model couldn't run here (${String(err.message || err).slice(0, 120)}).` }); }
+}
+let pendingPcm = null;
+document.addEventListener("click", (e) => { if (e.target.closest("[data-prepare]")) { const p = pendingPcm; pendingPcm = null; loadModel(); if (p) runLocal(p); else drawEngine("local", { status: "Loading…" }); } });
+
+async function checkAll(pcm) {
+  $("#legend").hidden = false;
+  await Promise.all([runCloud(pcm), runLocal(pcm)]);
+  $("#rechint").textContent = "Tap to try again";
+}
+
+/* ---------- Setup ---------- */
+$("#surah").innerHTML = SURAHS.map(([n, name]) => `<option value="${n}">${name}</option>`).join("");
+$("#surah").value = "112";
+$("#surah").onchange = () => { loadSurah(+$("#surah").value); $("#engines").innerHTML = ""; $("#legend").hidden = true; $("#player").hidden = true; };
+$("#showText").onclick = () => { const on = $("#quran").classList.toggle("hidden"); $("#showText").classList.toggle("on", !on); $("#showText").setAttribute("aria-pressed", String(!on)); $("#showText").textContent = on ? "Show text" : "Hide text"; };
+loadSurah(112);
+if ("serviceWorker" in navigator) navigator.serviceWorker.register("../../sw.js").catch(() => {});
+</script>
+</body>
+</html>
