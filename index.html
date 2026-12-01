@@ -77,9 +77,10 @@
   .hello { display: flex; flex-direction: column; gap: var(--s2); margin-top: calc(var(--s6) * -1 + var(--s4)); }
   .greet { font-size: 22px; font-weight: 600; color: var(--muted); letter-spacing: -.3px; }
   .name-ar {
-    font-family: "Amiri Quran", "Geeza Pro", serif; font-weight: 400; font-size: 50px; line-height: 1.9; letter-spacing: 0; direction: rtl; text-align: left;
-    background: linear-gradient(100deg, #fff 10%, var(--accent) 45%, var(--blue-bright) 80%); -webkit-background-clip: text; background-clip: text; color: transparent;
-    padding-bottom: var(--s1);
+    /* Amiri Quran reserves tall space for marks; a tight line box and small negative margins keep the gap even. */
+    font-family: "Amiri Quran", "Geeza Pro", serif; font-weight: 400; font-size: 50px; line-height: 1.35; letter-spacing: 0; direction: rtl; text-align: right;
+    background: linear-gradient(260deg, #fff 10%, var(--accent) 45%, var(--blue-bright) 80%); -webkit-background-clip: text; background-clip: text; color: transparent;
+    padding: var(--s3) 0 var(--s2); margin: calc(var(--s2) * -1) 0 calc(var(--s3) * -1);
   }
   .name-add { font-size: 17px; font-weight: 600; color: var(--accent); display: inline-flex; align-items: center; gap: var(--s2); align-self: flex-start; padding: var(--s2) var(--s4); border-radius: 999px; background: rgba(139,131,240,.14); }
 
@@ -250,21 +251,18 @@
   const saveProfile = () => store.set(PROFILE_KEY, profile);
 
   /* ---------- Hifz data for the home screen ---------- */
+  // The Hifz app saves a small summary (current juz progress + a few short ayat) for this screen.
+  // Due count and streak are worked out here so they stay right even on days Hifz isn't opened.
   function readHifz() {
-    const st = store.get("hifz.v1") || {}, text = store.get("hifz.text.v2") || [];
-    if (!text.length) return null;
+    const sum = store.get("hifz.summary"), st = store.get("hifz.v1") || {};
+    if (!sum || !sum.juzTotal) return null;
     const k = dayKey();
-    let mem = 0, total = 0, due = 0;
-    for (const s of text) {
-      const d = (st.s || {})[s.n], m = Math.min(d?.mem?.length || 0, s.ayahs.length);
-      mem += m; total += s.ayahs.length;
-      if (m >= s.ayahs.length && (!d.due || d.due <= k)) due++;
-    }
+    const due = Object.values(st.u || {}).filter((u) => u && u.at && (!u.due || u.due <= k)).length;
     const log = st.log || {}, active = (k) => log[k] && (log[k].n + log[k].r) > 0;
     const back = (k) => { const [y, m, dd] = k.split("-").map(Number); return dayKey(new Date(y, m - 1, dd - 1)); };
     let streak = 0, cur = active(k) ? k : back(k);
     while (active(cur)) { streak++; cur = back(cur); }
-    return { mem, total, due, streak, text };
+    return { juz: sum.juz, mem: sum.juzMem, total: sum.juzTotal, due, streak, pool: sum.pool || [] };
   }
   const HIFZ = readHifz();
 
@@ -287,7 +285,7 @@
 
   function renderApps() {
     const pct = HIFZ ? HIFZ.mem / HIFZ.total : 0, C = 97.4;
-    const sub = !HIFZ ? "Juz Amma" : HIFZ.due ? `${HIFZ.due} surah${HIFZ.due === 1 ? "" : "s"} to revise today` : HIFZ.mem ? "Revision done for today" : "Start with your first surah";
+    const sub = !HIFZ ? "Memorize the Quran" : `Juz ${HIFZ.juz} · ` + (HIFZ.due ? `${HIFZ.due} to revise today` : HIFZ.mem ? "revision done" : "ready to start");
     let html = `<a class="feature glass press rise" style="--i:4" href="apps/hifz/">
       <div class="f-top">${chip("book", ["#8B83F0", "#5B4FC9"])}
         <div class="meta"><div class="f-title">Hifz</div><div class="f-sub">${sub}</div></div>
@@ -324,16 +322,14 @@
     $("#avatarText").textContent = initial;
   }
 
-  /* ---------- Ayah of the day (from the Hifz app's saved Juz Amma) ---------- */
+  /* ---------- Ayah of the day (from the juz you're working on in Hifz) ---------- */
   function renderAyah() {
-    if (!HIFZ) return;
-    const pool = [];
-    for (const s of HIFZ.text) for (const a of s.ayahs) if (a.words.length >= 4 && a.words.length <= 14) pool.push([s, a]);
+    const pool = HIFZ?.pool || [];
     if (!pool.length) return;
     const k = dayKey(); let hsh = 0; for (const c of k) hsh = (hsh * 31 + c.charCodeAt(0)) >>> 0;
-    const [s, a] = pool[hsh % pool.length];
-    $("#ayahText").textContent = a.words.join(" ");
-    $("#ayahRef").textContent = `${s.en} · ${a.k}`;
+    const [text, ref] = pool[hsh % pool.length];
+    $("#ayahText").textContent = text;
+    $("#ayahRef").textContent = ref;
     $("#ayahCard").hidden = false;
   }
 
