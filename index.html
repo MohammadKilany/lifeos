@@ -333,7 +333,7 @@
     const tSub = !T.open ? "All clear" : `${T.open} to do${T.due ? ` · ${T.due} due today` : ""}`;
     html += `<a class="feature glass press rise" style="--i:5" href="apps/todos/">
       <div class="f-top">${chip("list", ["#4F7BF0", "#2B4FB8"])}
-        <div class="meta"><div class="f-title">To-dos</div><div class="f-sub">${tSub}</div></div>
+        <div class="meta"><div class="f-title">To-Do's</div><div class="f-sub">${tSub}</div></div>
       </div>
       ${T.next.length ? `<div class="tlist">${T.next.map((t) => `<div class="titem"><i></i><span>${esc(t.title)}</span>${t.star ? '<b class="tstar">★</b>' : ""}${todoWhen(t.due)}</div>`).join("")}${T.open > T.next.length ? `<div class="tmore">+ ${T.open - T.next.length} more</div>` : ""}</div>` : ""}
     </a>`;
