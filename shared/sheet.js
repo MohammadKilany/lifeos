@@ -12,6 +12,7 @@
   const css = document.createElement("style");
   css.textContent = `
     #sheet { max-height: 88vh; max-height: 88dvh; overflow-y: auto; overscroll-behavior: contain; -webkit-overflow-scrolling: touch; touch-action: pan-y; }
+    #sheet > * { flex-shrink: 0; } /* tall menus scroll instead of squashing their sections */
     #scrim { touch-action: none; }
     #sheet .grab { padding: 6px 0; box-sizing: content-box; background-clip: content-box; }
   `;

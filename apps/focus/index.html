@@ -412,6 +412,9 @@ function settingsSheet() {
   const stepper = (k, unit, min, max, step) => `<div class="stepper"><button data-step="${k}" data-d="${-step}" data-min="${min}" data-max="${max}" aria-label="Less">−</button><b>${s[k]}${unit}</b><button data-step="${k}" data-d="${step}" data-min="${min}" data-max="${max}" aria-label="More">+</button></div>`;
   const sw = (k) => `<button class="switch ${s[k] ? "on" : ""}" data-sw="${k}" role="switch" aria-checked="${s[k]}"></button>`;
   sheet(`<h3>Timer settings</h3>
+    <div class="group">
+      <div class="setrow"><span>Notifications<small>when time's up, even with the phone locked</small></span>${sw("notify")}</div>
+    </div>
     <div class="label">Quick presets</div>
     <div class="presets">${PRESETS.map(([f, sh, l, name]) => `<button class="chip ${s.focus === f && s.short === sh && s.long === l ? "on" : ""}" data-preset="${f},${sh},${l}">${name}</button>`).join("")}</div>
     <div class="label">Times</div>
@@ -427,7 +430,6 @@ function settingsSheet() {
       <div class="setrow"><span>Start focus after a break</span>${sw("autoFocus")}</div>
       <div class="setrow"><span>Sound when time's up</span>${sw("sound")}</div>
       <div class="setrow"><span>Keep screen on<small>while the timer runs</small></span>${sw("awake")}</div>
-      <div class="setrow"><span>Notifications<small>when time's up, even with the phone locked</small></span>${sw("notify")}</div>
     </div>
     <p>New times apply to the next session${T().running ? ", not the one running now" : ""}.</p>`);
   $("#sheet").onclick = async (e) => {
