@@ -118,12 +118,6 @@
   .stat b { font-size: 20px; font-weight: 700; letter-spacing: -.3px; }
   .stat span { font-size: 12px; color: var(--muted); white-space: nowrap; }
   .stat.hot b { color: var(--purple-soft); }
-  /* Experiment card at the bottom */
-  .labcard { grid-column: span 2; display: flex; align-items: center; gap: var(--s3); padding: 14px var(--s4); border-radius: var(--r-md); }
-  .labcard .chip { width: 40px; height: 40px; border-radius: 13px; }
-  .labcard .chip svg { width: 20px; height: 20px; }
-  .labcard .meta { flex: 1; min-width: 0; }
-  .labtag { font-size: 11px; font-weight: 700; letter-spacing: .6px; color: var(--accent); background: rgba(139,131,240,.16); padding: 4px 8px; border-radius: 7px; flex: none; }
   /* Three small apps in a row */
   .minis { grid-column: span 2; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--s3); }
   .mini { border-radius: var(--r-md); padding: var(--s4) var(--s3) 14px; display: flex; flex-direction: column; gap: var(--s3); min-height: 124px; justify-content: space-between; }
@@ -366,10 +360,6 @@
       ${mini("apps/prayer/", "moon", ["#6F9BFF", "#2B4FB8"], "Prayer", "prayerSub", 7)}
       ${mini("apps/qibla/", "compass", ["#A79BF7", "#5B4FC9"], "Qibla", "qiblaSub", 8)}
     </div>`;
-    // Experiments: things being tried out before they become part of an app
-    html += `<a class="labcard glass press rise" style="--i:9" href="apps/recite/">
-      ${chip("mic", ["#6F9BFF", "#5B4FC9"])}<div class="meta"><div class="m-name">Recitation test</div><div class="m-sub">Find recitation mistakes</div></div>
-      <span class="labtag">TEST</span></a>`;
     APPS.forEach((app, i) => {
       const ready = app.status === "ready";
       html += `<${ready ? "a" : "button"} class="tile glass press rise ${ready ? "" : "soon"}" style="--i:${7 + i}" ${ready ? `href="${app.href}"` : `data-soon="${esc(app.name)}"`}>
