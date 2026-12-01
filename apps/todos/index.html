@@ -1,0 +1,354 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>To-dos</title>
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="lifeOS">
+<meta name="theme-color" content="#121214">
+<link rel="manifest" href="../../manifest.webmanifest">
+<link rel="apple-touch-icon" href="../../icon-180.png">
+<style>
+  :root {
+    --s1: 4px; --s2: 8px; --s3: 12px; --s4: 16px; --s5: 24px; --s6: 32px;
+    --bg: #121214;
+    --glass: rgba(255,255,255,0.055);
+    --line: rgba(255,255,255,0.08);
+    --text: #F2F2F7;
+    --muted: #8E8E93;
+    --accent: #AFA9EC;
+    --accent-1: #8B83F0;
+    --accent-2: #5B4FC9;
+    --soft: #2E2650;
+    --star: #FFC857;
+    --warn: #F0997B;
+  }
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  html { background: var(--bg); }
+  body {
+    margin: 0; min-height: 100vh; color: var(--text);
+    font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", system-ui, sans-serif;
+    -webkit-font-smoothing: antialiased;
+    background: radial-gradient(120% 50% at 85% -10%, rgba(79,123,240,0.25), transparent 60%), radial-gradient(90% 40% at 0% -5%, rgba(127,119,221,0.25), transparent 60%), var(--bg);
+    background-attachment: fixed;
+  }
+  button, input { font: inherit; color: inherit; }
+  button { border: none; background: none; cursor: pointer; padding: 0; }
+  .glass { background: var(--glass); border: 1px solid var(--line); -webkit-backdrop-filter: blur(24px) saturate(140%); backdrop-filter: blur(24px) saturate(140%); }
+
+  .page { padding: calc(env(safe-area-inset-top) + 14px) 18px calc(env(safe-area-inset-bottom) + var(--s6)); max-width: 560px; margin: 0 auto; }
+  .topbar { display: flex; align-items: center; justify-content: space-between; height: 40px; margin-bottom: var(--s3); }
+  .back { text-decoration: none; display: flex; align-items: center; gap: 2px; color: var(--accent); font-size: 17px; }
+  .back svg { width: 22px; height: 22px; stroke: var(--accent); }
+  .iconbtn { width: 38px; height: 38px; border-radius: 50%; display: grid; place-items: center; background: var(--glass); border: 1px solid var(--line); }
+  .iconbtn svg { width: 20px; height: 20px; stroke: var(--text); }
+
+  h1 { font-size: 34px; font-weight: 700; letter-spacing: -0.8px; margin: 0; }
+  .sub { font-size: 15px; color: var(--muted); margin: var(--s1) 0 var(--s5); }
+
+  /* Add */
+  .add { border-radius: 20px; padding: var(--s2) var(--s2) var(--s2) var(--s4); margin-bottom: var(--s6); }
+  .addline { display: flex; align-items: center; gap: var(--s2); }
+  .addline input { flex: 1; min-width: 0; height: 44px; border: none; outline: none; background: none; font-size: 17px; }
+  .addline input::placeholder { color: var(--muted); }
+  .datebtn { display: inline-flex; align-items: center; gap: 6px; height: 36px; padding: 0 var(--s3); border-radius: 12px; font-size: 14px; font-weight: 600; color: var(--muted); background: rgba(255,255,255,.07); flex: none; }
+  .datebtn svg { width: 16px; height: 16px; stroke: currentColor; }
+  .datebtn.on { background: var(--soft); color: var(--accent); }
+  .addbtn { width: 36px; height: 36px; border-radius: 12px; display: grid; place-items: center; flex: none; background: linear-gradient(145deg, var(--accent-1), var(--accent-2)); }
+  .addbtn svg { width: 18px; height: 18px; stroke: #fff; }
+  .addbtn:disabled { opacity: .35; }
+  .dates { display: flex; flex-wrap: wrap; gap: var(--s2); padding: var(--s2) 0 var(--s1); }
+  .dates[hidden] { display: none; }
+  .chip { position: relative; display: inline-flex; align-items: center; height: 32px; padding: 0 var(--s3); border-radius: 10px; font-size: 13px; font-weight: 600; background: rgba(255,255,255,.07); color: var(--muted); }
+  .chip.on { background: var(--soft); color: var(--accent); }
+  .chip input[type=date] { position: absolute; inset: 0; opacity: 0; width: 100%; height: 100%; }
+
+  /* List */
+  .sech { display: flex; justify-content: space-between; align-items: baseline; padding: 0 var(--s1); margin-bottom: var(--s2); }
+  .sech h2 { margin: 0; font-size: 20px; font-weight: 700; letter-spacing: -0.3px; }
+  .sech span, .sech button { font-size: 13px; color: var(--muted); }
+  .sech button { color: var(--accent); font-weight: 600; }
+  .sec { margin-bottom: var(--s6); }
+  .list { border-radius: 22px; overflow: hidden; }
+  .row { display: flex; align-items: center; gap: var(--s3); padding: 14px var(--s4); border-bottom: 1px solid var(--line); transition: opacity .3s, transform .3s; }
+  .row:last-child { border-bottom: none; }
+  .row.leaving { opacity: 0; transform: translateY(8px); }
+  .check { width: 26px; height: 26px; border-radius: 50%; flex: none; border: 2px solid rgba(255,255,255,.28); display: grid; place-items: center; transition: background .2s, border-color .2s, transform .15s; }
+  .check:active { transform: scale(.88); }
+  .check svg { width: 15px; height: 15px; stroke: #fff; opacity: 0; transition: opacity .15s; }
+  .check.done { background: linear-gradient(145deg, var(--accent-1), var(--accent-2)); border-color: transparent; }
+  .check.done svg { opacity: 1; }
+  .body { flex: 1; min-width: 0; text-align: left; display: grid; gap: 2px; }
+  .title { font-size: 16px; line-height: 1.35; overflow-wrap: anywhere; }
+  .when { font-size: 13px; color: var(--muted); }
+  .when.today { color: var(--accent); }
+  .when.over { color: var(--warn); }
+  .row.isdone .title { color: var(--muted); text-decoration: line-through; text-decoration-color: rgba(255,255,255,.3); }
+  .star { width: 32px; height: 32px; display: grid; place-items: center; flex: none; margin-right: -6px; }
+  .star svg { width: 20px; height: 20px; stroke: rgba(255,255,255,.28); fill: none; transition: transform .15s; }
+  .star.on svg { stroke: var(--star); fill: var(--star); }
+  .star:active svg { transform: scale(.85); }
+  .empty { padding: var(--s6) var(--s4); border-radius: 22px; text-align: center; font-size: 15px; color: var(--muted); line-height: 1.5; }
+  .empty b { color: var(--text); display: block; font-size: 17px; margin-bottom: var(--s1); }
+
+  /* Sheet */
+  .scrim { position: fixed; inset: 0; background: rgba(0,0,0,.5); z-index: 20; opacity: 0; pointer-events: none; transition: opacity .2s; }
+  .scrim.open { opacity: 1; pointer-events: auto; }
+  .sheet { position: fixed; left: 0; right: 0; bottom: 0; z-index: 21; max-width: 560px; margin: 0 auto; background: #1E1E22; border-radius: 26px 26px 0 0; border: 1px solid var(--line); border-bottom: none;
+    padding: 10px 18px calc(env(safe-area-inset-bottom) + 18px); transform: translateY(105%); transition: transform .3s cubic-bezier(.2,.8,.2,1); max-height: 88vh; overflow-y: auto;
+    display: flex; flex-direction: column; gap: var(--s4); }
+  .sheet.open { transform: none; }
+  .grab { width: 38px; height: 5px; border-radius: 3px; background: rgba(255,255,255,.2); margin: 0 auto var(--s1); flex: none; }
+  .sheet h3 { font-size: 20px; margin: 0; }
+  .sheet p { font-size: 14px; color: var(--muted); margin: 0; line-height: 1.45; }
+  .field { display: grid; gap: var(--s2); }
+  .field label { font-size: 12px; font-weight: 700; letter-spacing: .6px; color: var(--muted); padding: 0 var(--s1); text-transform: uppercase; }
+  .field input[type=text] { width: 100%; border-radius: 14px; border: 1px solid var(--line); background: rgba(255,255,255,.06); padding: var(--s3) var(--s4); font-size: 17px; outline: none; }
+  .field input[type=text]:focus { border-color: var(--accent-1); box-shadow: 0 0 0 3px rgba(139,131,240,.25); }
+  .btns { display: grid; grid-template-columns: 1fr 1fr; gap: var(--s2); }
+  .btn { height: 50px; border-radius: 14px; font-size: 16px; font-weight: 600; background: rgba(255,255,255,.08); }
+  .btn.primary { background: linear-gradient(145deg, var(--accent-1), var(--accent-2)); }
+  .btn.danger { color: var(--warn); }
+  .opt { display: flex; align-items: center; gap: var(--s3); padding: 14px; border-radius: 16px; background: rgba(255,255,255,.06); font-size: 16px; font-weight: 500; width: 100%; text-align: left; }
+  .opt svg { width: 22px; height: 22px; stroke: var(--accent); flex: none; }
+  textarea.backup { width: 100%; min-height: 110px; border-radius: 14px; border: 1px solid var(--line); background: rgba(255,255,255,.05); color: var(--text); padding: var(--s3); font: 13px ui-monospace, monospace; }
+
+  .toast { position: fixed; left: 50%; bottom: calc(env(safe-area-inset-bottom) + var(--s5)); transform: translate(-50%, 16px); opacity: 0; pointer-events: none; z-index: 30;
+    display: flex; align-items: center; gap: var(--s4); padding: var(--s3) var(--s4); border-radius: 16px; font-size: 14px; font-weight: 500; white-space: nowrap;
+    background: rgba(44,44,48,.94); border: 1px solid var(--line); transition: opacity .2s, transform .25s; }
+  .toast.show { opacity: 1; transform: translate(-50%, 0); pointer-events: auto; }
+  .toast button { color: var(--accent); font-weight: 700; }
+  .toast button[hidden] { display: none; }
+</style>
+</head>
+<body>
+<div class="page">
+  <div class="topbar">
+    <a class="back" href="../../" aria-label="Back to lifeOS"><svg viewBox="0 0 24 24" fill="none" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"/></svg>lifeOS</a>
+    <button class="iconbtn" id="moreBtn" aria-label="Options"><svg viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round"><circle cx="5" cy="12" r="1.3"/><circle cx="12" cy="12" r="1.3"/><circle cx="19" cy="12" r="1.3"/></svg></button>
+  </div>
+
+  <h1>To-dos</h1>
+  <div class="sub" id="sub"></div>
+
+  <form class="add glass" id="addForm" autocomplete="off">
+    <div class="addline">
+      <input id="addInput" type="text" placeholder="Add a to-do" enterkeyhint="done" maxlength="200" aria-label="New to-do">
+      <button type="button" class="datebtn" id="dateBtn" aria-label="Add a date"></button>
+      <button type="submit" class="addbtn" id="addBtn" aria-label="Add" disabled><svg viewBox="0 0 24 24" fill="none" stroke-width="2.6" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg></button>
+    </div>
+    <div class="dates" id="dates" hidden></div>
+  </form>
+
+  <div id="lists"></div>
+</div>
+
+<div class="scrim" id="scrim"></div>
+<div class="sheet" id="sheet" role="dialog" aria-modal="true"></div>
+<div class="toast" id="toast"><span id="toastMsg"></span><button id="toastUndo" type="button">Undo</button></div>
+
+<script>
+/* ---------- Helpers ---------- */
+const $ = (s) => document.querySelector(s);
+const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+const dayKey = (d = new Date()) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+const fromKey = (k) => { const [y, m, d] = k.split("-").map(Number); return new Date(y, m - 1, d); };
+const addDays = (k, n) => { const d = fromKey(k); d.setDate(d.getDate() + n); return dayKey(d); };
+const daysBetween = (a, b) => Math.round((fromKey(b) - fromKey(a)) / 86400000);
+const store = {
+  get(k) { try { return JSON.parse(localStorage.getItem(k)); } catch { return null; } },
+  set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch {} },
+};
+const svg = (p, sw = 2) => `<svg viewBox="0 0 24 24" fill="none" stroke-width="${sw}" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${p}</svg>`;
+const P = {
+  check: '<path d="M5 12.5l4.5 4.5L19 7.5"/>',
+  cal: '<rect x="3.5" y="5" width="17" height="15" rx="3"/><path d="M3.5 10h17M8 3v4M16 3v4"/>',
+  star: '<path d="M12 3.5l2.6 5.3 5.9.9-4.3 4.1 1 5.8L12 16.9l-5.2 2.7 1-5.8-4.3-4.1 5.9-.9z"/>',
+  copy: '<rect x="8" y="8" width="12" height="12" rx="2.5"/><path d="M16 8V6a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2v8a2 2 0 0 0 2 2h2"/>',
+  in: '<path d="M12 4v11M7.5 10.5L12 15l4.5-4.5M5 20h14"/>',
+};
+function dateLabel(k) {
+  const n = daysBetween(dayKey(), k);
+  if (n === 0) return "Today";
+  if (n === 1) return "Tomorrow";
+  if (n === -1) return "Yesterday";
+  const d = fromKey(k);
+  if (n > 1 && n < 7) return d.toLocaleDateString(undefined, { weekday: "long" });
+  return d.toLocaleDateString(undefined, { weekday: "short", day: "numeric", month: "short" });
+}
+
+/* ---------- State ----------
+   task: { id, title, due: "YYYY-MM-DD" | null, star: bool, done: bool, doneAt, created } */
+const KEY = "todos.v1";
+let ST = Object.assign({ tasks: [] }, store.get(KEY) || {});
+const save = () => store.set(KEY, ST);
+const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 7);
+
+/* Open to-dos: starred first, then by date (overdue → today → later → no date), then oldest first. */
+const byImportance = (a, b) => (b.star - a.star) || (a.due || "9999").localeCompare(b.due || "9999") || a.created - b.created;
+
+/* ---------- Render ---------- */
+function render() {
+  const open = ST.tasks.filter((t) => !t.done).sort(byImportance);
+  const done = ST.tasks.filter((t) => t.done).sort((a, b) => b.doneTime - a.doneTime);
+  const today = dayKey();
+  const dueToday = open.filter((t) => t.due && t.due <= today).length;
+  $("#sub").textContent = open.length ? `${open.length} to do${dueToday ? ` · ${dueToday} due today` : ""}` : "All clear";
+
+  let html = `<div class="sec"><div class="sech"><h2>To do</h2><span>${open.length || ""}</span></div>`;
+  html += open.length ? `<div class="list glass">${open.map(rowHtml).join("")}</div>`
+    : `<div class="empty glass"><b>Nothing to do</b>Add a to-do above.</div>`;
+  html += `</div>`;
+  if (done.length) {
+    html += `<div class="sec"><div class="sech"><h2>Done</h2><button id="clearDone">Clear</button></div>
+      <div class="list glass">${done.slice(0, 30).map(rowHtml).join("")}</div></div>`;
+  }
+  $("#lists").innerHTML = html;
+}
+function rowHtml(t) {
+  const today = dayKey();
+  let when = "";
+  if (t.done) when = `<div class="when">Done ${dateLabel(t.doneAt).toLowerCase()}</div>`;
+  else if (t.due) when = `<div class="when ${t.due < today ? "over" : t.due === today ? "today" : ""}">${t.due < today ? "Overdue · " : ""}${dateLabel(t.due)}</div>`;
+  return `<div class="row ${t.done ? "isdone" : ""}" data-id="${t.id}">
+    <button class="check ${t.done ? "done" : ""}" data-check="${t.id}" aria-label="${t.done ? "Move back to To do" : "Mark done"}">${svg(P.check, 3)}</button>
+    <button class="body" data-edit="${t.id}"><div class="title">${esc(t.title)}</div>${when}</button>
+    ${t.done ? "" : `<button class="star ${t.star ? "on" : ""}" data-star="${t.id}" aria-label="${t.star ? "Unmark important" : "Mark important"}">${svg(P.star, 1.8)}</button>`}
+  </div>`;
+}
+
+/* ---------- Toast with undo ---------- */
+let undo = null, toastT;
+function toast(msg, undoFn) {
+  $("#toastMsg").textContent = msg;
+  $("#toastUndo").hidden = !undoFn; undo = undoFn || null;
+  $("#toast").classList.add("show");
+  clearTimeout(toastT); toastT = setTimeout(() => $("#toast").classList.remove("show"), 3000);
+}
+$("#toastUndo").onclick = () => { if (undo) undo(); undo = null; $("#toast").classList.remove("show"); };
+
+/* ---------- Actions ---------- */
+function toggleDone(id) {
+  const t = ST.tasks.find((x) => x.id === id); if (!t) return;
+  const row = document.querySelector(`.row[data-id="${id}"]`);
+  if (t.done) { t.done = false; t.doneAt = null; save(); render(); return; }
+  t.done = true; t.doneAt = dayKey(); t.doneTime = Date.now(); save();
+  row?.querySelector(".check").classList.add("done");
+  toast("Moved to Done", () => { t.done = false; t.doneAt = null; save(); render(); });
+  setTimeout(() => { row?.classList.add("leaving"); setTimeout(render, 280); }, 300);
+}
+
+/* Add: type, optionally tap the calendar for a quick date, then add */
+let draftDue = null;
+function drawDateBtn() {
+  $("#dateBtn").innerHTML = svg(P.cal) + (draftDue ? dateLabel(draftDue) : "");
+  $("#dateBtn").classList.toggle("on", !!draftDue);
+  $("#dateBtn").setAttribute("aria-label", draftDue ? `Date: ${dateLabel(draftDue)}` : "Add a date");
+}
+function drawDates() {
+  const today = dayKey(), tom = addDays(today, 1), custom = draftDue && draftDue !== today && draftDue !== tom;
+  $("#dates").innerHTML = `
+    <button type="button" class="chip ${draftDue === today ? "on" : ""}" data-due="${today}">Today</button>
+    <button type="button" class="chip ${draftDue === tom ? "on" : ""}" data-due="${tom}">Tomorrow</button>
+    <span class="chip ${custom ? "on" : ""}">${custom ? dateLabel(draftDue) : "Pick a date"}<input type="date" id="pickDate" value="${draftDue || ""}" aria-label="Pick a date"></span>
+    ${draftDue ? `<button type="button" class="chip" data-due="">No date</button>` : ""}`;
+  $("#pickDate").onchange = (e) => { draftDue = e.target.value || null; drawDates(); drawDateBtn(); };
+}
+$("#dateBtn").onclick = () => { const d = $("#dates"); d.hidden = !d.hidden; if (!d.hidden) drawDates(); };
+$("#dates").addEventListener("mousedown", (e) => { if (!e.target.closest("input")) e.preventDefault(); }); // keep the keyboard open
+$("#dates").addEventListener("click", (e) => {
+  const c = e.target.closest("[data-due]"); if (!c) return;
+  draftDue = c.dataset.due || null; drawDates(); drawDateBtn();
+});
+$("#addInput").addEventListener("input", () => { $("#addBtn").disabled = !$("#addInput").value.trim(); });
+$("#addForm").addEventListener("submit", (e) => {
+  e.preventDefault();
+  const title = $("#addInput").value.trim(); if (!title) return;
+  ST.tasks.push({ id: uid(), title, due: draftDue, star: false, done: false, doneAt: null, created: Date.now() });
+  save();
+  $("#addInput").value = ""; $("#addBtn").disabled = true;
+  draftDue = null; drawDateBtn(); $("#dates").hidden = true;
+  render();
+});
+
+/* ---------- Sheets ---------- */
+function sheet(html) { $("#sheet").innerHTML = '<div class="grab"></div>' + html; $("#sheet").scrollTop = 0; $("#sheet").classList.add("open"); $("#scrim").classList.add("open"); }
+function closeSheet() { $("#sheet").classList.remove("open"); $("#scrim").classList.remove("open"); }
+$("#scrim").onclick = closeSheet;
+
+function editSheet(id) {
+  const t = ST.tasks.find((x) => x.id === id); if (!t) return;
+  let due = t.due, star = t.star;
+  const draw = () => {
+    const today = dayKey(), tom = addDays(today, 1), custom = due && due !== today && due !== tom;
+    $("#eDates").innerHTML = `
+      <button type="button" class="chip ${due === today ? "on" : ""}" data-d="${today}">Today</button>
+      <button type="button" class="chip ${due === tom ? "on" : ""}" data-d="${tom}">Tomorrow</button>
+      <span class="chip ${custom ? "on" : ""}">${custom ? dateLabel(due) : "Pick a date"}<input type="date" id="eDate" value="${due || ""}" aria-label="Pick a date"></span>
+      <button type="button" class="chip ${!due ? "on" : ""}" data-d="">No date</button>`;
+    $("#eDate").onchange = (ev) => { due = ev.target.value || null; draw(); };
+    $("#eStar").classList.toggle("on", star);
+  };
+  sheet(`<h3>Edit to-do</h3>
+    <div class="field"><label for="eTitle">To-do</label><input type="text" id="eTitle" value="${esc(t.title)}" maxlength="200"></div>
+    <div class="field"><label>Date</label><div class="dates" id="eDates" style="padding:0"></div></div>
+    <div class="field"><label>Important</label><div class="dates" style="padding:0"><button type="button" class="chip" id="eStar">★ Important</button></div></div>
+    <div class="btns"><button class="btn danger" id="eDelete">Delete</button><button class="btn primary" id="eSave">Save</button></div>`);
+  draw();
+  $("#sheet").onclick = (ev) => {
+    const d = ev.target.closest("[data-d]"); if (d) { due = d.dataset.d || null; draw(); }
+    if (ev.target.closest("#eStar")) { star = !star; draw(); }
+    if (ev.target.closest("#eSave")) {
+      const title = $("#eTitle").value.trim(); if (!title) { $("#eTitle").focus(); return; }
+      Object.assign(t, { title, due, star }); save(); closeSheet(); render();
+    }
+    if (ev.target.closest("#eDelete")) {
+      const idx = ST.tasks.indexOf(t); ST.tasks.splice(idx, 1); save(); closeSheet(); render();
+      toast("Deleted", () => { ST.tasks.splice(idx, 0, t); save(); render(); });
+    }
+  };
+}
+function moreSheet() {
+  sheet(`<h3>Options</h3><p>Your to-dos are saved on this phone only. Copy a backup now and then and keep it in Notes.</p>
+    <div style="display:grid;gap:var(--s2)">
+      <button class="opt" data-act="copy">${svg(P.copy)}Copy backup</button>
+      <button class="opt" data-act="restore">${svg(P.in)}Restore from backup</button>
+    </div>
+    <div id="restoreBox" hidden style="display:grid;gap:var(--s2)"><textarea class="backup" id="restoreText" placeholder="Paste your backup here"></textarea>
+      <button class="btn primary" data-act="doRestore">Restore</button></div>`);
+  $("#sheet").onclick = async (ev) => {
+    const a = ev.target.closest("[data-act]")?.dataset.act; if (!a) return;
+    if (a === "copy") {
+      const txt = JSON.stringify({ app: "lifeos-todos", v: 1, data: ST });
+      try { await navigator.clipboard.writeText(txt); toast("Backup copied"); } catch { $("#restoreBox").hidden = false; $("#restoreText").value = txt; toast("Select the text below and copy it"); }
+    }
+    if (a === "restore") { $("#restoreBox").hidden = false; $("#restoreText").value = ""; $("#restoreText").focus(); }
+    if (a === "doRestore") {
+      try { const j = JSON.parse($("#restoreText").value); if (j.app !== "lifeos-todos" || !Array.isArray(j.data?.tasks)) throw 0; ST = j.data; save(); closeSheet(); render(); toast("Backup restored"); }
+      catch { toast("That doesn't look like a To-dos backup"); }
+    }
+  };
+}
+
+/* ---------- Events ---------- */
+document.addEventListener("click", (e) => {
+  const c = e.target.closest("[data-check]"); if (c) return toggleDone(c.dataset.check);
+  const s = e.target.closest("[data-star]"); if (s) { const t = ST.tasks.find((x) => x.id === s.dataset.star); t.star = !t.star; save(); render(); return; }
+  const ed = e.target.closest("[data-edit]"); if (ed) return editSheet(ed.dataset.edit);
+  if (e.target.closest("#clearDone")) {
+    const removed = ST.tasks.filter((t) => t.done); ST.tasks = ST.tasks.filter((t) => !t.done); save(); render();
+    toast(`Cleared ${removed.length}`, () => { ST.tasks.push(...removed); save(); render(); });
+  }
+});
+$("#moreBtn").onclick = moreSheet;
+document.addEventListener("visibilitychange", () => { if (!document.hidden) render(); });
+
+drawDateBtn();
+render();
+if ("serviceWorker" in navigator) navigator.serviceWorker.register("../../sw.js").catch(() => {});
+</script>
+</body>
+</html>

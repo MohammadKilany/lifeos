@@ -117,6 +117,17 @@
   .stat b { font-size: 20px; font-weight: 700; letter-spacing: -.3px; }
   .stat span { font-size: 12px; color: var(--muted); white-space: nowrap; }
   .stat.hot b { color: var(--purple-soft); }
+  /* To-dos preview */
+  .tlist { display: grid; position: relative; z-index: 1; border-radius: var(--r-sm); background: rgba(255,255,255,.05); padding: var(--s1) var(--s4); }
+  .titem { display: flex; align-items: center; gap: var(--s3); padding: var(--s3) 0; font-size: 15px; border-bottom: 1px solid var(--line); }
+  .titem:last-child { border-bottom: none; }
+  .titem i { width: 18px; height: 18px; border-radius: 50%; border: 2px solid rgba(255,255,255,.28); flex: none; }
+  .titem span { flex: 1; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .titem .tstar { color: #FFC857; font-size: 14px; font-weight: 400; flex: none; }
+  .titem em { font-style: normal; font-size: 12px; color: var(--muted); flex: none; }
+  .titem em.today { color: var(--accent); }
+  .titem em.over { color: #F0997B; }
+  .tmore { font-size: 13px; color: var(--muted); padding: var(--s2) 0 var(--s3); }
 
   .chip { width: 48px; height: 48px; border-radius: 15px; display: grid; place-items: center; flex: none;
     box-shadow: inset 0 1px 0 rgba(255,255,255,.25), 0 8px 20px -6px var(--glow, rgba(91,79,201,.6)); }
@@ -266,6 +277,23 @@
   }
   const HIFZ = readHifz();
 
+  /* ---------- To-dos data for the home screen ---------- */
+  // Same order as the To-dos app: starred first, then soonest date, then oldest.
+  function readTodos() {
+    const tasks = (store.get("todos.v1") || {}).tasks || [], k = dayKey();
+    const open = tasks.filter((t) => !t.done)
+      .sort((a, b) => (b.star - a.star) || (a.due || "9999").localeCompare(b.due || "9999") || a.created - b.created);
+    return { open: open.length, due: open.filter((t) => t.due && t.due <= k).length, next: open.slice(0, 3) };
+  }
+  function todoWhen(due) {
+    if (!due) return "";
+    const k = dayKey(), [y, m, d] = due.split("-").map(Number), n = Math.round((new Date(y, m - 1, d) - new Date(...k.split("-").map((v, i) => i === 1 ? v - 1 : +v))) / 86400000);
+    if (n < 0) return '<em class="over">Overdue</em>';
+    if (n === 0) return '<em class="today">Today</em>';
+    if (n === 1) return "<em>Tomorrow</em>";
+    return `<em>${new Date(y, m - 1, d).toLocaleDateString(undefined, { day: "numeric", month: "short" })}</em>`;
+  }
+
   /* ---------- Apps ---------- */
   const APPS = [
     { name: "Habits",  icon: "check",   href: "apps/habits/",  status: "soon", color: ["#3B5BCC", "#1E3A8A"] },
@@ -279,6 +307,7 @@
     barbell: '<path d="M6.5 7v10M17.5 7v10M3.5 9.5v5M20.5 9.5v5M6.5 12h11"/>',
     wallet:  '<rect x="3" y="6" width="18" height="13" rx="3"/><path d="M3 10h18M16 14.5h1.5"/>',
     notes:   '<rect x="5" y="3.5" width="14" height="17" rx="3"/><path d="M9 8h6M9 12h6M9 16h3.5"/>',
+    list:    '<path d="M9 6.5h11M9 12h11M9 17.5h11"/><path d="M3.5 6.5l1.2 1.2L6.8 5.6M3.5 12l1.2 1.2 2.1-2.1M3.5 17.5l1.2 1.2 2.1-2.1"/>',
   };
   const svg = (n) => `<svg viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${ICONS[n]}</svg>`;
   const chip = (icon, [a, b]) => `<div class="chip" style="background:linear-gradient(145deg,${a},${b});--glow:${b}99">${svg(icon)}</div>`;
@@ -299,13 +328,22 @@
         <div class="stat"><b>${HIFZ ? HIFZ.due : 0}</b><span>Due today</span></div>
         <div class="stat ${HIFZ?.streak ? "hot" : ""}"><b>${HIFZ ? HIFZ.streak : 0}</b><span>Day streak</span></div>
       </div></a>`;
+    // To-dos: a small preview of the most important open to-dos
+    const T = readTodos();
+    const tSub = !T.open ? "All clear" : `${T.open} to do${T.due ? ` · ${T.due} due today` : ""}`;
+    html += `<a class="feature glass press rise" style="--i:5" href="apps/todos/">
+      <div class="f-top">${chip("list", ["#4F7BF0", "#2B4FB8"])}
+        <div class="meta"><div class="f-title">To-dos</div><div class="f-sub">${tSub}</div></div>
+      </div>
+      ${T.next.length ? `<div class="tlist">${T.next.map((t) => `<div class="titem"><i></i><span>${esc(t.title)}</span>${t.star ? '<b class="tstar">★</b>' : ""}${todoWhen(t.due)}</div>`).join("")}${T.open > T.next.length ? `<div class="tmore">+ ${T.open - T.next.length} more</div>` : ""}</div>` : ""}
+    </a>`;
     APPS.forEach((app, i) => {
       const ready = app.status === "ready";
-      html += `<${ready ? "a" : "button"} class="tile glass press rise ${ready ? "" : "soon"}" style="--i:${5 + i}" ${ready ? `href="${app.href}"` : `data-soon="${esc(app.name)}"`}>
+      html += `<${ready ? "a" : "button"} class="tile glass press rise ${ready ? "" : "soon"}" style="--i:${6 + i}" ${ready ? `href="${app.href}"` : `data-soon="${esc(app.name)}"`}>
         ${chip(app.icon, app.color)}<div><div class="t-name">${esc(app.name)}</div><div class="t-sub">${ready ? "Open" : "Coming soon"}</div></div></${ready ? "a" : "button"}>`;
     });
     $("#bento").innerHTML = html;
-    $("#count").textContent = `${1 + APPS.filter((a) => a.status === "ready").length} of ${APPS.length + 1} ready`;
+    $("#count").textContent = `${2 + APPS.filter((a) => a.status === "ready").length} of ${APPS.length + 2} ready`;
     $("#bento").dataset.pct = pct;
   }
 
