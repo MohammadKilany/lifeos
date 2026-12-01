@@ -280,7 +280,12 @@ $("#addForm").addEventListener("submit", (e) => {
 });
 
 /* ---------- Sheets ---------- */
-function sheet(html) { $("#sheet").innerHTML = '<div class="grab"></div>' + html; $("#sheet").scrollTop = 0; $("#sheet").classList.add("open"); $("#scrim").classList.add("open"); }
+function sheet(html) {
+  // Redrawing an open menu (e.g. after tapping a setting) keeps its scroll position; a newly opened menu starts at the top.
+  const s = $("#sheet"), keep = s.classList.contains("open") ? s.scrollTop : 0;
+  s.innerHTML = '<div class="grab"></div>' + html; s.scrollTop = keep;
+  s.classList.add("open"); $("#scrim").classList.add("open");
+}
 function closeSheet() { $("#sheet").classList.remove("open"); $("#scrim").classList.remove("open"); }
 $("#scrim").onclick = closeSheet;
 
