@@ -1,18 +1,23 @@
 /*
   lifeOS notification relay (Cloudflare Worker).
 
-  The Focus app tells this relay when a timer will end. One small Durable Object per phone
-  waits until then (an "alarm") and sends a Web Push notification to that phone.
-  It stores only: the phone's push address, the end time, and the notification text.
+  lifeOS apps tell this relay when to send a notification. A small Durable Object per phone (and per
+  kind: Focus timer or prayer times) keeps the list and wakes up with an "alarm" to send each one
+  as a Web Push notification. It stores only the phone's push address and the notification times
+  and text — never the phone's location (prayer times are calculated on the phone).
 
-  POST /schedule  { id, sub, at, title, body }   → (re)schedule this phone's notification
-  POST /cancel    { id }                          → cancel it (timer paused, reset, or finished in the app)
+  POST /schedule  { id, sub, at, title, body }   → Focus: (re)schedule the timer notification
+  POST /cancel    { id }                          → Focus: cancel it (paused, reset, or finished in the app)
+  POST /prayers   { id, sub, items: [{ at, title, body }] }  → replace the upcoming prayer notifications
+                                                                 (empty list = turn them off)
 */
 
 import { DurableObject } from "cloudflare:workers";
 
-const ALLOWED_ORIGINS =["https://mohammadkilany.github.io", "http://localhost:8765"];
-const MAX_AHEAD_MS = 4 * 60 * 60 * 1000; // timers longer than 4 hours are refused
+const ALLOWED_ORIGINS = ["https://mohammadkilany.github.io", "http://localhost:8765"];
+const MAX_TIMER_MS = 4 * 60 * 60 * 1000;          // Focus timers longer than 4 hours are refused
+const MAX_PRAYER_MS = 20 * 24 * 60 * 60 * 1000;   // prayer notifications up to 20 days ahead
+const MAX_PRAYER_ITEMS = 120;
 
 export default {
   async fetch(request, env) {
@@ -27,46 +32,65 @@ export default {
     const url = new URL(request.url);
     const reply = (status, data) => new Response(JSON.stringify(data), { status, headers: { ...cors, "Content-Type": "application/json" } });
 
-    if (request.method !== "POST" || !["/schedule", "/cancel"].includes(url.pathname)) return reply(404, { error: "not found" });
+    if (request.method !== "POST" || !["/schedule", "/cancel", "/prayers"].includes(url.pathname)) return reply(404, { error: "not found" });
     let body;
     try { body = await request.json(); } catch { return reply(400, { error: "bad json" }); }
     if (typeof body.id !== "string" || !/^[a-z0-9-]{8,64}$/i.test(body.id)) return reply(400, { error: "bad id" });
 
-    const stub = env.TIMERS.get(env.TIMERS.idFromName(body.id));
+    const kind = url.pathname === "/prayers" ? "prayers" : "focus";
+    const stub = env.TIMERS.get(env.TIMERS.idFromName(kind === "prayers" ? `p:${body.id}` : body.id));
     if (url.pathname === "/cancel") { await stub.cancel(); return reply(200, { ok: true }); }
 
-    const { sub, at } = body;
-    const title = String(body.title || "lifeOS").slice(0, 80), text = String(body.body || "").slice(0, 200);
+    const sub = body.sub;
     if (!sub || typeof sub.endpoint !== "string" || !sub.keys?.p256dh || !sub.keys?.auth) return reply(400, { error: "bad subscription" });
     if (!/^https:\/\//.test(sub.endpoint)) return reply(400, { error: "bad endpoint" });
-    if (typeof at !== "number" || at < Date.now() - 5000 || at > Date.now() + MAX_AHEAD_MS) return reply(400, { error: "bad time" });
-    await stub.schedule({ sub, at, title, body: text });
-    return reply(200, { ok: true });
+    const clean = (x, url) => ({ at: x.at, title: String(x.title || "lifeOS").slice(0, 80), body: String(x.body || "").slice(0, 200), url });
+    const now = Date.now();
+
+    if (kind === "focus") {
+      if (typeof body.at !== "number" || body.at < now - 5000 || body.at > now + MAX_TIMER_MS) return reply(400, { error: "bad time" });
+      await stub.schedule(sub, [clean(body, "./apps/focus/")]);
+      return reply(200, { ok: true });
+    }
+    if (!Array.isArray(body.items) || body.items.length > MAX_PRAYER_ITEMS) return reply(400, { error: "bad items" });
+    const items = body.items.filter((x) => typeof x.at === "number" && x.at > now && x.at < now + MAX_PRAYER_MS).map((x) => clean(x, "./apps/prayer/"));
+    if (!items.length) await stub.cancel(); else await stub.schedule(sub, items);
+    return reply(200, { ok: true, scheduled: items.length });
   },
 };
 
-/* One per phone: holds the pending notification and fires it with an alarm. */
+/* Holds one phone's upcoming notifications (sorted) and sends each when its alarm fires. */
 export class Timer extends DurableObject {
   constructor(ctx, env) { super(ctx, env); this.ctx = ctx; this.env = env; }
-  async schedule(job) {
-    await this.ctx.storage.put("job", job);
-    await this.ctx.storage.setAlarm(Math.max(job.at, Date.now()));
+  async schedule(sub, jobs) {
+    jobs.sort((a, b) => a.at - b.at);
+    await this.ctx.storage.put({ sub, jobs });
+    await this.ctx.storage.delete("job"); // older single-notification format
+    await this.ctx.storage.setAlarm(Math.max(jobs[0].at, Date.now()));
   }
   async cancel() {
     await this.ctx.storage.deleteAlarm();
-    await this.ctx.storage.delete("job");
+    await this.ctx.storage.delete(["sub", "jobs", "job"]);
   }
   async alarm() {
-    const job = await this.ctx.storage.get("job");
-    await this.ctx.storage.delete("job");
-    if (!job) return;
-    const payload = JSON.stringify({ title: job.title, body: job.body, url: "./apps/focus/" });
-    try {
-      const res = await sendPush(job.sub, payload, this.env);
-      if (!res.ok && res.status !== 404 && res.status !== 410) console.log("push failed", res.status, await res.text());
-    } catch (err) {
-      console.log("push error", String(err)); // bad keys or unreachable endpoint: give up instead of retrying
+    let sub = await this.ctx.storage.get("sub"), jobs = (await this.ctx.storage.get("jobs")) || [];
+    const legacy = await this.ctx.storage.get("job");
+    if (legacy) { sub = legacy.sub; jobs.push({ at: legacy.at, title: legacy.title, body: legacy.body, url: "./apps/focus/" }); await this.ctx.storage.delete("job"); }
+    const now = Date.now();
+    const due = jobs.filter((j) => j.at <= now + 1000), rest = jobs.filter((j) => j.at > now + 1000);
+    // Only send the most recent due one (if the phone was unreachable, don't flood it with old prayers).
+    const send = due.filter((j) => now - j.at < 30 * 60 * 1000).slice(-1);
+    for (const j of send) {
+      try {
+        const res = await sendPush(sub, JSON.stringify({ title: j.title, body: j.body, url: j.url }), this.env);
+        if (res.status === 404 || res.status === 410) { await this.cancel(); return; } // phone unsubscribed
+        if (!res.ok) console.log("push failed", res.status, await res.text());
+      } catch (err) {
+        console.log("push error", String(err)); // bad keys or unreachable endpoint: skip it
+      }
     }
+    if (rest.length) { await this.ctx.storage.put("jobs", rest); await this.ctx.storage.setAlarm(rest[0].at); }
+    else await this.ctx.storage.delete(["sub", "jobs"]);
   }
 }
 

@@ -256,6 +256,7 @@
 <div class="toast" id="toast"></div>
 
 <script src="shared/praytimes.js"></script>
+<script src="shared/push.js"></script>
 <script>
   const $ = (s) => document.querySelector(s);
   const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
@@ -474,6 +475,7 @@
   playSplash(false);
   if ("serviceWorker" in navigator) navigator.serviceWorker.register("sw.js").catch(() => {});
 </script>
+<script>LifePush.topUp(); /* keep prayer notifications scheduled */</script>
 <script src="shared/sheet.js"></script>
 </body>
 </html>
