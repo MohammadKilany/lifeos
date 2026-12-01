@@ -3,11 +3,11 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>LifeOS</title>
+<title>lifeOS</title>
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-<meta name="apple-mobile-web-app-title" content="LifeOS">
+<meta name="apple-mobile-web-app-title" content="lifeOS">
 <meta name="theme-color" content="#0E0E11">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="icon-180.png">
@@ -228,7 +228,7 @@
     <div class="bento" id="bento"></div>
   </section>
 
-  <div class="foot rise" style="--i:9">LifeOS</div>
+  <div class="foot rise" style="--i:9">lifeOS</div>
 </main>
 
 <div class="scrim" id="scrim"></div>
@@ -344,8 +344,8 @@
 
   function profileSheet(first = false) {
     openSheet(`
-      <h3>${first ? "Welcome to LifeOS" : "Your profile"}</h3>
-      <p>${first ? "What should LifeOS call you? This stays on your phone." : "Saved on this phone only."}</p>
+      <h3>${first ? "Welcome to lifeOS" : "Your profile"}</h3>
+      <p>${first ? "What should lifeOS call you? This stays on your phone." : "Saved on this phone only."}</p>
       <div class="field"><label for="nm">Name</label><input id="nm" autocomplete="given-name" placeholder="Your name" value="${esc(profile.name)}"></div>
       <div class="field"><label for="nmAr">Name in Arabic</label><input id="nmAr" class="ar" dir="rtl" lang="ar" placeholder="اسمك" value="${esc(profile.nameAr)}"></div>
       ${first ? "" : `<div class="row"><span>Opening animation</span><button class="switch ${profile.intro ? "on" : ""}" id="introSw" role="switch" aria-checked="${profile.intro}" aria-label="Opening animation"></button></div>`}
@@ -371,7 +371,7 @@
   function toast(m) { const t = $("#toast"); t.textContent = m; t.classList.add("show"); clearTimeout(tt); tt = setTimeout(() => t.classList.remove("show"), 1600); }
 
   /* ---------- Splash ---------- */
-  $("#word").innerHTML = [..."LifeOS"].map((c, i) => `<span style="--i:${i}">${c}</span>`).join("");
+  $("#word").innerHTML = [..."lifeOS"].map((c, i) => `<span style="--i:${i}">${c}</span>`).join("");
   function reveal() {
     document.body.classList.remove("ready"); void document.body.offsetWidth; document.body.classList.add("ready");
     requestAnimationFrame(() => { const r = $("#ringBar"); if (r) r.style.strokeDashoffset = 97.4 * (1 - +$("#bento").dataset.pct); });

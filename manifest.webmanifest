@@ -1,6 +1,6 @@
 {
-  "name": "LifeOS",
-  "short_name": "LifeOS",
+  "name": "lifeOS",
+  "short_name": "lifeOS",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",
