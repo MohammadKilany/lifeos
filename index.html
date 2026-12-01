@@ -301,12 +301,8 @@
   }
 
   /* ---------- Apps ---------- */
-  const APPS = [
-    { name: "Habits",  icon: "check",   href: "apps/habits/",  status: "soon", color: ["#3B5BCC", "#1E3A8A"] },
-    { name: "Workout", icon: "barbell", href: "apps/workout/", status: "soon", color: ["#A79BF7", "#6D5FD6"] },
-    { name: "Money",   icon: "wallet",  href: "apps/money/",   status: "soon", color: ["#5A86F5", "#2E4FB0"] },
-    { name: "Notes",   icon: "notes",   href: "apps/notes/",   status: "soon", color: ["#4F7BF0", "#2B4FB8"] },
-  ];
+  // Extra small tiles for future apps go here: { name, icon, href, status: "ready", color: [from, to] }
+  const APPS = [];
   const ICONS = {
     book:    '<path d="M4 5.5A1.5 1.5 0 0 1 5.5 4H10a2 2 0 0 1 2 2v14a2 2 0 0 0-2-2H4zM20 5.5A1.5 1.5 0 0 0 18.5 4H14a2 2 0 0 0-2 2v14a2 2 0 0 1 2-2h6z"/>',
     check:   '<rect x="3.5" y="3.5" width="17" height="17" rx="4.5"/><path d="M8 12.2l2.8 2.8L16 9.5"/>',
@@ -356,7 +352,7 @@
         ${chip(app.icon, app.color)}<div><div class="t-name">${esc(app.name)}</div><div class="t-sub">${ready ? "Open" : "Coming soon"}</div></div></${ready ? "a" : "button"}>`;
     });
     $("#bento").innerHTML = html;
-    $("#count").textContent = `${3 + APPS.filter((a) => a.status === "ready").length} of ${APPS.length + 3} ready`;
+    $("#count").textContent = `${3 + APPS.length} apps`;
     $("#bento").dataset.pct = pct;
     drawFocus();
   }
