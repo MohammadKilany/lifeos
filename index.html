@@ -14,7 +14,7 @@
 <link rel="icon" href="icon.svg" type="image/svg+xml">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Amiri+Quran&family=Aref+Ruqaa:wght@700&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Amiri+Quran&family=Noto+Kufi+Arabic:wght@500;600&display=swap" rel="stylesheet">
 <style>
   :root {
     /* Spacing scale: everything uses these steps */
@@ -69,7 +69,7 @@
   .date { font-size: 13px; font-weight: 600; letter-spacing: .4px; text-transform: uppercase; color: var(--muted); }
   .avatar {
     width: 44px; height: 44px; border-radius: 50%; display: grid; place-items: center;
-    font-family: "Aref Ruqaa", serif; font-size: 20px; color: #fff; line-height: 1;
+    font-family: "Noto Kufi Arabic", -apple-system, sans-serif; font-weight: 600; font-size: 17px; color: #fff; line-height: 1;
     background: conic-gradient(from 210deg, var(--p1), var(--blue-bright), var(--purple-soft), var(--navy), var(--blue-deep), var(--p1));
     padding: 2px;
   }
@@ -77,7 +77,7 @@
   .hello { display: flex; flex-direction: column; gap: var(--s2); margin-top: calc(var(--s6) * -1 + var(--s4)); }
   .greet { font-size: 22px; font-weight: 600; color: var(--muted); letter-spacing: -.3px; }
   .name-ar {
-    font-family: "Aref Ruqaa", serif; font-weight: 700; font-size: 56px; line-height: 1.25; direction: rtl; text-align: left;
+    font-family: "Noto Kufi Arabic", "Geeza Pro", sans-serif; font-weight: 600; font-size: 44px; line-height: 1.45; letter-spacing: 0; direction: rtl; text-align: left;
     background: linear-gradient(100deg, #fff 10%, var(--accent) 45%, var(--blue-bright) 80%); -webkit-background-clip: text; background-clip: text; color: transparent;
     padding-bottom: var(--s1);
   }
@@ -153,7 +153,7 @@
   .word { font-size: 34px; font-weight: 800; letter-spacing: -1px; display: flex; overflow: hidden; }
   .word span { display: inline-block; transform: translateY(110%); animation: up .6s cubic-bezier(.2,.8,.2,1) forwards; animation-delay: calc(1s + var(--i) * 45ms); }
   @keyframes up { to { transform: none; } }
-  .splash .sname { font-family: "Aref Ruqaa", serif; font-size: 30px; direction: rtl; color: var(--accent); opacity: 0; animation: fadein .6s ease 1.45s forwards; min-height: 1em; }
+  .splash .sname { font-family: "Noto Kufi Arabic", "Geeza Pro", sans-serif; font-weight: 500; font-size: 24px; direction: rtl; color: var(--accent); opacity: 0; animation: fadein .6s ease 1.45s forwards; min-height: 1em; }
   @keyframes fadein { to { opacity: 1; } }
   .splash.out { animation: out .65s cubic-bezier(.6,0,.2,1) forwards; }
   @keyframes out { to { opacity: 0; transform: scale(1.12); filter: blur(10px); visibility: hidden; } }
@@ -174,7 +174,7 @@
   .field label { font-size: 13px; font-weight: 600; color: var(--muted); padding: 0 var(--s1); }
   .field input { width: 100%; height: 52px; border-radius: var(--r-sm); border: 1px solid var(--line); background: rgba(255,255,255,.06); color: var(--text); padding: 0 var(--s4); font-size: 17px; outline: none; -webkit-user-select: text; user-select: text; }
   .field input:focus { border-color: var(--p1); box-shadow: 0 0 0 3px rgba(139,131,240,.25); }
-  .field input.ar { font-family: "Aref Ruqaa", serif; font-size: 22px; direction: rtl; }
+  .field input.ar { font-family: "Noto Kufi Arabic", "Geeza Pro", sans-serif; font-size: 19px; direction: rtl; }
   .row { display: flex; align-items: center; justify-content: space-between; gap: var(--s4); padding: var(--s3) var(--s4); border-radius: var(--r-sm); background: rgba(255,255,255,.05); font-size: 16px; }
   .switch { width: 51px; height: 31px; border-radius: 999px; background: rgba(255,255,255,.16); position: relative; transition: background .2s; flex: none; }
   .switch::after { content: ""; position: absolute; top: 2px; left: 2px; width: 27px; height: 27px; border-radius: 50%; background: #fff; transition: transform .2s cubic-bezier(.2,.8,.2,1); }
@@ -320,7 +320,7 @@
     $("#nameSlot").innerHTML = profile.nameAr
       ? `<div class="name-ar">${esc(profile.nameAr)}</div>`
       : `<button class="name-add press" id="addName">+ Add your name</button>`;
-    const initial = (profile.nameAr || profile.name || "L").trim().charAt(0);
+    const initial = (profile.name || profile.nameAr || "L").trim().charAt(0);
     $("#avatarText").textContent = initial;
   }
 
@@ -380,7 +380,9 @@
   function playSplash(force) {
     const sp = $("#splash");
     const reduce = matchMedia("(prefers-reduced-motion: reduce)").matches;
-    if ((!profile.intro && !force) || reduce) { sp.remove(); reveal(); return; }
+    // Only play on a fresh app launch, not when coming back from an app like Hifz.
+    let seen = false; try { seen = sessionStorage.getItem("lifeos.splashSeen") === "1"; sessionStorage.setItem("lifeos.splashSeen", "1"); } catch {}
+    if ((!profile.intro && !force) || (seen && !force) || reduce) { sp.remove(); reveal(); return; }
     if (!document.body.contains(sp)) { document.body.appendChild(sp); }
     $("#splashName").textContent = profile.nameAr || "";
     sp.classList.remove("out");
