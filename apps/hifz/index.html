@@ -240,8 +240,9 @@
   .hbtn { flex: 1; height: 50px; border-radius: 14px; font-size: 16px; font-weight: 600; background: rgba(255,255,255,.08); }
   .hbtn.primary { background: linear-gradient(145deg, var(--accent-1), var(--accent-2)); }
   .hbtn.danger { color: var(--warn); flex: 0 0 34%; }
-  #rHide { transition: opacity .2s; }
-  #rHide.off { opacity: .35; } /* dimmed until a word is revealed */
+  .pactions .pcover { flex: 0 0 52px; padding: 0; display: grid; place-items: center; transition: opacity .2s; }
+  .pactions .pcover svg { width: 20px; height: 20px; stroke: var(--text); }
+  .pactions .pcover.off { opacity: .35; } /* dimmed until a word is revealed */
   .credit { font-size: 11px; color: var(--muted); text-align: center; margin-top: var(--s6); line-height: 1.5; }
 </style>
 </head>
@@ -871,7 +872,6 @@ function drawReader() {
     <div class="topbar">
       <button class="back" id="rBack"><svg viewBox="0 0 24 24" fill="none" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"/></svg>Hifz</button>
       <div style="display:flex;gap:var(--s2)">
-        ${R.mode !== "read" ? `<button class="iconbtn ${R.shown.size ? "" : "off"}" id="rHide" aria-label="Cover all revealed words again">${ICON.s(P_EYEOFF)}</button>` : ""}
         <button class="iconbtn ${colors ? "tjon" : ""}" id="rTajweed" aria-label="Tajweed colors and legend">${ICON.s(P_INFO)}</button>
         <button class="iconbtn" id="rMore" aria-label="More">${ICON.s(P_DOTS)}</button>
       </div>
@@ -900,7 +900,7 @@ function drawPlayer() {
       <button class="chip ${rep !== 1 ? "on" : ""}" id="pRep" aria-label="Repeat each ayah">${rep === 0 ? "∞" : rep + "×"}</button>
       <button class="chip ${ST.set.cont ? "on" : ""}" id="pCont">${ST.set.cont ? "Continue" : "One ayah"}</button>
     </div>
-    <div class="pactions">${status(x) === "done"
+    <div class="pactions">${R.mode !== "read" ? `<button class="pcover ${R.shown.size ? "" : "off"}" id="rHide" aria-label="Cover all revealed words again">${ICON.s(P_EYEOFF)}</button>` : ""}${status(x) === "done"
       ? `<button class="primary" id="pRev">Log revision</button>`
       : `<button id="pAll">Mark all memorized</button>`}</div>`;
 }
@@ -1082,7 +1082,6 @@ $("#reader").addEventListener("click", (e) => {
   if (e.target.closest("#rBack")) return history.back();
   if (!R || !TXT[R.x.j]) return;
   if (e.target.closest("#rTajweed")) return legendSheet();
-  if (e.target.closest("#rHide")) { if (R.shown.size) { R.shown.clear(); drawReader(); toast("All words covered"); } return; } // cover every revealed word again
   if (e.target.closest("#rMore")) return moreSheet();
   const m = e.target.closest("[data-m]"); if (m) { R.mode = m.dataset.m; R.shown.clear(); drawReader(); return; }
   const mk = e.target.closest("[data-mk]"); if (mk) return ayahSheet(+mk.dataset.mk);
@@ -1096,6 +1095,7 @@ $("#reader").addEventListener("click", (e) => {
 });
 $("#player").addEventListener("click", (e) => {
   if (!R) return;
+  if (e.target.closest("#rHide")) { if (R.shown.size) { R.shown.clear(); drawReader(); toast("All words covered"); } return; } // cover every revealed word again
   if (e.target.closest("#pPlay")) {
     if (!AU.on || AU.key !== R.x.key) playFrom(0);
     else if (AU.paused) { audio.play(); AU.paused = false; drawPlayer(); }
