@@ -368,7 +368,7 @@
     let sub, num, unit;
     if (t && t.running && t.endAt > Date.now()) {
       const s = Math.ceil((t.endAt - Date.now()) / 1000);
-      sub = `${names[t.mode]} running${f.label && t.mode === "focus" ? ` · ${f.label}` : ""}`;
+      sub = `${names[t.mode]} running`;
       num = `${String(Math.floor(s / 60)).padStart(2, "0")}:${String(s % 60).padStart(2, "0")}`; unit = "";
     } else {
       const m = Math.round(mins);
