@@ -240,10 +240,8 @@
   .hbtn { flex: 1; height: 50px; border-radius: 14px; font-size: 16px; font-weight: 600; background: rgba(255,255,255,.08); }
   .hbtn.primary { background: linear-gradient(145deg, var(--accent-1), var(--accent-2)); }
   .hbtn.danger { color: var(--warn); flex: 0 0 34%; }
-  .hiderow { display: flex; justify-content: flex-end; margin-top: var(--s3); }
-  #rHide { display: inline-flex; align-items: center; gap: 6px; height: 34px; padding: 0 var(--s3); border-radius: 999px; font-size: 13px; font-weight: 600; color: var(--accent); background: rgba(139,131,240,.14); border: 1px solid rgba(139,131,240,.28); transition: opacity .2s; }
-  #rHide svg { width: 16px; height: 16px; stroke: var(--accent); }
-  #rHide.off { opacity: 0; pointer-events: none; } /* stays in place (no jump) until a word is revealed */
+  #rHide { transition: opacity .2s; }
+  #rHide.off { opacity: .35; } /* dimmed until a word is revealed */
   .credit { font-size: 11px; color: var(--muted); text-align: center; margin-top: var(--s6); line-height: 1.5; }
 </style>
 </head>
@@ -873,6 +871,7 @@ function drawReader() {
     <div class="topbar">
       <button class="back" id="rBack"><svg viewBox="0 0 24 24" fill="none" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"/></svg>Hifz</button>
       <div style="display:flex;gap:var(--s2)">
+        ${R.mode !== "read" ? `<button class="iconbtn ${R.shown.size ? "" : "off"}" id="rHide" aria-label="Cover all revealed words again">${ICON.s(P_EYEOFF)}</button>` : ""}
         <button class="iconbtn ${colors ? "tjon" : ""}" id="rTajweed" aria-label="Tajweed colors and legend">${ICON.s(P_INFO)}</button>
         <button class="iconbtn" id="rMore" aria-label="More">${ICON.s(P_DOTS)}</button>
       </div>
@@ -882,7 +881,6 @@ function drawReader() {
     <div class="seg glass">
       ${[["read", "Read"], ["first", "First word"], ["test", "Test"]].map(([k, l]) => `<button data-m="${k}" class="${R.mode === k ? "on" : ""}">${l}</button>`).join("")}
     </div>
-    ${R.mode !== "read" ? `<div class="hiderow"><button id="rHide" class="${R.shown.size ? "" : "off"}" aria-label="Cover all revealed words again">${ICON.s(P_EYEOFF)}Cover all again</button></div>` : ""}
     ${showBasmala ? `<div class="basmala ar">بِسْمِ ٱللَّهِ ٱلرَّحْمَٰنِ ٱلرَّحِيمِ</div>` : `<div style="height:var(--s5)"></div>`}
     <div class="mushaf ar" id="mushaf">${html}</div>
     <p class="hint">${R.mode === "read"
@@ -1084,7 +1082,7 @@ $("#reader").addEventListener("click", (e) => {
   if (e.target.closest("#rBack")) return history.back();
   if (!R || !TXT[R.x.j]) return;
   if (e.target.closest("#rTajweed")) return legendSheet();
-  if (e.target.closest("#rHide")) { R.shown.clear(); drawReader(); return; } // cover every revealed word again
+  if (e.target.closest("#rHide")) { if (R.shown.size) { R.shown.clear(); drawReader(); toast("All words covered"); } return; } // cover every revealed word again
   if (e.target.closest("#rMore")) return moreSheet();
   const m = e.target.closest("[data-m]"); if (m) { R.mode = m.dataset.m; R.shown.clear(); drawReader(); return; }
   const mk = e.target.closest("[data-mk]"); if (mk) return ayahSheet(+mk.dataset.mk);
