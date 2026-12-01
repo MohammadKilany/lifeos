@@ -149,7 +149,7 @@
   </div>
 
   <div class="controls">
-    <button class="ctl" id="resetBtn" aria-label="Reset timer"><svg viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 4v6h6"/><path d="M5.5 15a7.5 7.5 0 1 0 1.7-7.8L4 10"/></svg></button>
+    <button class="ctl" id="resetBtn" aria-label="Reset session"><svg viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 4v6h6"/><path d="M5.5 15a7.5 7.5 0 1 0 1.7-7.8L4 10"/></svg></button>
     <button class="main" id="mainBtn"></button>
     <button class="ctl" id="skipBtn" aria-label="Skip to next"><svg viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 5l9 7-9 7z"/><path d="M19 5v14"/></svg></button>
   </div>
@@ -237,7 +237,8 @@ function elapsedMin() { const t = T(); return (t.dur - Math.max(0, remaining()))
 function reset() {
   const t = T();
   if (t.mode === "focus" && elapsedMin() >= 1) { logStudy(elapsedMin()); toast(`Saved ${fmtMin(elapsedMin())} of study`); }
-  ST.timer = freshTimer(t.mode); save(); keepAwake(false); cancelPush(); draw(); drawStats();
+  // Reset restarts the whole cycle: back to the first focus session, timer stopped.
+  ST.timer = freshTimer("focus", 0); save(); keepAwake(false); cancelPush(); draw(); drawStats();
 }
 function nextMode(t) {
   if (t.mode !== "focus") return { mode: "focus", round: t.mode === "long" ? 0 : t.round };
