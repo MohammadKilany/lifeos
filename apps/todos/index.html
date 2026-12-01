@@ -65,6 +65,9 @@
   .chip { position: relative; display: inline-flex; align-items: center; height: 32px; padding: 0 var(--s3); border-radius: 10px; font-size: 13px; font-weight: 600; background: rgba(255,255,255,.07); color: var(--muted); }
   .chip.on { background: var(--soft); color: var(--accent); }
   .chip input[type=date] { position: absolute; inset: 0; opacity: 0; width: 100%; height: 100%; }
+  .chip.clear { width: 32px; padding: 0; justify-content: center; }
+  .chip.clear svg { width: 16px; height: 16px; stroke: currentColor; }
+  .dates { flex-wrap: nowrap; }
 
   /* List */
   .sech { display: flex; justify-content: space-between; align-items: baseline; padding: 0 var(--s1); margin-bottom: var(--s2); }
@@ -169,6 +172,7 @@ const P = {
   star: '<path d="M12 3.5l2.6 5.3 5.9.9-4.3 4.1 1 5.8L12 16.9l-5.2 2.7 1-5.8-4.3-4.1 5.9-.9z"/>',
   copy: '<rect x="8" y="8" width="12" height="12" rx="2.5"/><path d="M16 8V6a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2v8a2 2 0 0 0 2 2h2"/>',
   in: '<path d="M12 4v11M7.5 10.5L12 15l4.5-4.5M5 20h14"/>',
+  x: '<path d="M7 7l10 10M17 7L7 17"/>',
 };
 function dateLabel(k) {
   const n = daysBetween(dayKey(), k);
@@ -254,7 +258,7 @@ function drawDates() {
     <button type="button" class="chip ${draftDue === today ? "on" : ""}" data-due="${today}">Today</button>
     <button type="button" class="chip ${draftDue === tom ? "on" : ""}" data-due="${tom}">Tomorrow</button>
     <span class="chip ${custom ? "on" : ""}">${custom ? dateLabel(draftDue) : "Pick a date"}<input type="date" id="pickDate" value="${draftDue || ""}" aria-label="Pick a date"></span>
-    ${draftDue ? `<button type="button" class="chip" data-due="">No date</button>` : ""}`;
+    ${draftDue ? `<button type="button" class="chip clear" data-due="" aria-label="Remove date">${svg(P.x, 2.4)}</button>` : ""}`;
   $("#pickDate").onchange = (e) => { draftDue = e.target.value || null; drawDates(); drawDateBtn(); };
 }
 $("#dateBtn").onclick = () => { const d = $("#dates"); d.hidden = !d.hidden; if (!d.hidden) drawDates(); };
@@ -288,7 +292,7 @@ function editSheet(id) {
       <button type="button" class="chip ${due === today ? "on" : ""}" data-d="${today}">Today</button>
       <button type="button" class="chip ${due === tom ? "on" : ""}" data-d="${tom}">Tomorrow</button>
       <span class="chip ${custom ? "on" : ""}">${custom ? dateLabel(due) : "Pick a date"}<input type="date" id="eDate" value="${due || ""}" aria-label="Pick a date"></span>
-      <button type="button" class="chip ${!due ? "on" : ""}" data-d="">No date</button>`;
+      ${due ? `<button type="button" class="chip clear" data-d="" aria-label="Remove date">${svg(P.x, 2.4)}</button>` : ""}`;
     $("#eDate").onchange = (ev) => { due = ev.target.value || null; draw(); };
     $("#eStar").classList.toggle("on", star);
   };
