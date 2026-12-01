@@ -131,13 +131,15 @@
   .iconbtn.tjon { background: rgba(139,131,240,.16); border-color: rgba(139,131,240,.35); }
   .iconbtn.tjon svg { stroke: var(--accent); }
   .legend { display: grid; gap: var(--s2); }
-  .lgroup { font-size: 12px; font-weight: 700; letter-spacing: .6px; color: var(--muted); text-transform: uppercase; margin: var(--s4) var(--s1) 0; }
-  .lrow { display: flex; gap: var(--s3); align-items: flex-start; padding: var(--s3) 14px; border-radius: 16px; background: rgba(255,255,255,.05); }
-  .lrow .dot { width: 14px; height: 14px; border-radius: 50%; flex: none; margin-top: 4px; }
-  .lrow .mid { flex: 1; min-width: 0; }
-  .lrow .t { display: flex; justify-content: space-between; align-items: baseline; gap: var(--s2); font-size: 15px; font-weight: 600; }
-  .lrow .t .ar { font-size: 19px; line-height: 1.5; font-weight: 400; }
-  .lrow .s { font-size: 13px; color: var(--muted); line-height: 1.4; margin-top: 2px; }
+  .lgroup { font-size: 12px; font-weight: 700; letter-spacing: .6px; color: var(--muted); text-transform: uppercase; margin: var(--s5) var(--s1) 0; }
+  .lrow { display: flex; gap: var(--s3); align-items: flex-start; padding: 14px var(--s4); border-radius: 16px; background: rgba(255,255,255,.05); }
+  .lrow .dot { width: 12px; height: 12px; border-radius: 50%; flex: none; margin-top: 4px; } /* centered on the 20px title line */
+  .lrow .mid { flex: 1; min-width: 0; display: grid; gap: var(--s1); }
+  .lrow .t { font-size: 15px; font-weight: 600; line-height: 20px; }
+  /* Arabic name sits in its own column so Amiri Quran's tall letters never touch the text */
+  .lrow > .ar { font-size: 20px; line-height: 1.8; flex: none; align-self: center; max-width: 40%; text-align: left; }
+  .lrow .s { font-size: 13px; color: var(--muted); line-height: 1.4; }
+  .legend { margin-top: var(--s1); }
   .switchrow { display: flex; align-items: center; justify-content: space-between; gap: var(--s4); padding: var(--s3) var(--s4); border-radius: 16px; background: rgba(255,255,255,.06); font-size: 16px; font-weight: 500; }
   .switch { width: 51px; height: 31px; border-radius: 999px; background: rgba(255,255,255,.16); position: relative; transition: background .2s; flex: none; }
   .switch::after { content: ""; position: absolute; top: 2px; left: 2px; width: 27px; height: 27px; border-radius: 50%; background: #fff; transition: transform .2s cubic-bezier(.2,.8,.2,1); }
@@ -231,8 +233,8 @@ const TAJWEED_URL = (j) => `https://api.alquran.cloud/v1/juz/${j}/quran-tajweed`
 /* Tajweed rules marked in the tajweed edition, grouped for the legend. Colors are tuned for the dark background. */
 const TAJWEED = [
   { group: "Not pronounced", rules: [
-    { c: "h", color: "#8E8E93", ar: "همزة الوصل", en: "Hamzat al-wasl", tip: "Connecting hamza. Silent when you join it to the word before." },
-    { c: "l", color: "#8E8E93", ar: "اللام الشمسية", en: "Lam shamsiyyah", tip: "The lam of ال is not pronounced before a sun letter; the next letter is doubled." },
+    { c: "h", color: "#8E8E93", ar: "همزة الوصل", en: "Hamzat al-wasl", tip: "Silent when joined to the word before." },
+    { c: "l", color: "#8E8E93", ar: "اللام الشمسية", en: "Lam shamsiyyah", tip: "The ل of ال is silent before a sun letter." },
     { c: "s", color: "#8E8E93", ar: "حرف لا ينطق", en: "Silent letter", tip: "Written but not pronounced." },
   ]},
   { group: "Madd (elongation)", rules: [
@@ -758,8 +760,8 @@ function legendSheet() {
   const on = ST.set.tajweed;
   const groups = TAJWEED.map((g) => `<div class="lgroup">${esc(g.group)}</div>` + g.rules.map((r) => `
     <div class="lrow"><span class="dot" style="background:${r.color}"></span>
-      <div class="mid"><div class="t"><span>${esc(r.en)}</span><span class="ar" style="color:${r.color}">${esc(r.ar)}</span></div>
-      <div class="s">${esc(r.tip)}</div></div></div>`).join("")).join("");
+      <div class="mid"><div class="t">${esc(r.en)}</div><div class="s">${esc(r.tip)}</div></div>
+      <span class="ar" style="color:${r.color}">${esc(r.ar)}</span></div>`).join("")).join("");
   sheet(`<h3>Tajweed colors</h3><p>Colored letters show where a tajweed rule applies. Uncolored text is read normally.</p>
     <div class="switchrow"><span>Show tajweed colors</span><button class="switch ${on ? "on" : ""}" id="tjSwitch" role="switch" aria-checked="${on}" aria-label="Show tajweed colors"></button></div>
     <div class="legend">${groups}</div>`);
