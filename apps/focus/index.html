@@ -268,6 +268,8 @@ function loop() {
   tick = setInterval(() => {
     if (!T().running) { clearInterval(tick); return; }
     if (remaining() <= 0) { clearInterval(tick); finish(); return; }
+    // App is open and about to finish: the pop-up will show, so skip the lock-screen notification.
+    if (pushPending && !document.hidden && remaining() < 2500) cancelPush();
     drawTime();
   }, 250);
 }
@@ -336,9 +338,45 @@ async function keepAwake(on) {
   } catch {}
 }
 
-/* ---------- Lock-screen notifications (filled in once the relay is set up) ---------- */
-function schedulePush() {}
-function cancelPush() {}
+/* ---------- Lock-screen notifications ----------
+   When a timer starts, the relay (a tiny Cloudflare program) is told when it ends; it sends a push
+   notification at that moment, even if the phone is locked. Pausing or resetting cancels it.
+   Only the end time and this phone's push address are sent. */
+const RELAY = "https://lifeos-relay.mkilany.workers.dev";
+const VAPID_PUBLIC = "BAWcHVsqykXg9Ux-SZOYOH1tc1SrU-UctvRHY_ZXUUfnLp68BGAlUrgqwOYiiFQusXfqXYqJp75bmLlBiobJvHU";
+let pushPending = false;
+const relay = (path, data) => fetch(RELAY + path, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(data), keepalive: true }).catch(() => {});
+function schedulePush() {
+  const t = T();
+  if (!ST.set.notify || !ST.push?.sub || !t.running) return;
+  const n = nextMode(t);
+  const msg = t.mode === "focus"
+    ? { title: "Focus session done", body: `You studied ${fmtMin(t.dur / 60000)}. Time for a ${MODES[n.mode].toLowerCase()}.` }
+    : { title: "Break's over", body: "Ready for the next focus session?" };
+  pushPending = true;
+  relay("/schedule", { id: ST.push.id, sub: ST.push.sub, at: t.endAt, ...msg });
+}
+function cancelPush() {
+  if (!ST.set.notify || !ST.push?.id) return;
+  pushPending = false;
+  relay("/cancel", { id: ST.push.id });
+}
+const keyBytes = (b64) => { b64 = b64.replace(/-/g, "+").replace(/_/g, "/"); while (b64.length % 4) b64 += "="; return Uint8Array.from(atob(b64), (c) => c.charCodeAt(0)); };
+async function enableNotifications() {
+  const standalone = matchMedia("(display-mode: standalone)").matches || navigator.standalone;
+  if (!("serviceWorker" in navigator) || !("PushManager" in window) || !("Notification" in window)) {
+    alert(standalone ? "This phone doesn't support notifications for web apps. It needs iOS 16.4 or newer." : "Open lifeOS from its icon on your home screen (not from Safari), then turn this on there.");
+    return false;
+  }
+  const perm = await Notification.requestPermission();
+  if (perm !== "granted") { alert("Notifications are blocked. You can allow them in iPhone Settings → Notifications → lifeOS."); return false; }
+  try {
+    const reg = await navigator.serviceWorker.ready;
+    const sub = (await reg.pushManager.getSubscription()) || (await reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: keyBytes(VAPID_PUBLIC) }));
+    ST.push = { id: ST.push?.id || crypto.randomUUID(), sub: sub.toJSON() };
+    return true;
+  } catch { alert("Couldn't turn on notifications. Check your connection and try again."); return false; }
+}
 
 /* ---------- Pop-up ---------- */
 function showDone(was, away, autoStarted) {
@@ -389,13 +427,17 @@ function settingsSheet() {
       <div class="setrow"><span>Start focus after a break</span>${sw("autoFocus")}</div>
       <div class="setrow"><span>Sound when time's up</span>${sw("sound")}</div>
       <div class="setrow"><span>Keep screen on<small>while the timer runs</small></span>${sw("awake")}</div>
+      <div class="setrow"><span>Notifications<small>when time's up, even with the phone locked</small></span>${sw("notify")}</div>
     </div>
     <p>New times apply to the next session${T().running ? ", not the one running now" : ""}.</p>`);
-  $("#sheet").onclick = (e) => {
+  $("#sheet").onclick = async (e) => {
     const st = e.target.closest("[data-step]"), p = e.target.closest("[data-preset]"), w = e.target.closest("[data-sw]");
     if (st) { const k = st.dataset.step; s[k] = Math.min(+st.dataset.max, Math.max(+st.dataset.min, s[k] + +st.dataset.d)); }
     if (p) { const [f, sh, l] = p.dataset.preset.split(",").map(Number); Object.assign(s, { focus: f, short: sh, long: l }); }
-    if (w) s[w.dataset.sw] = !s[w.dataset.sw];
+    if (w && w.dataset.sw === "notify") {
+      if (s.notify) { cancelPush(); s.notify = false; }
+      else if (await enableNotifications()) { s.notify = true; save(); schedulePush(); toast("Notifications on"); }
+    } else if (w) s[w.dataset.sw] = !s[w.dataset.sw];
     if (st || p || w) {
       save();
       const t = T();
@@ -420,7 +462,7 @@ document.addEventListener("visibilitychange", () => {
 
 /* ---------- Start ---------- */
 draw(); drawStats();
-if (T().running) { if (remaining() <= 0) finish(true); else { loop(); keepAwake(true); } }
+if (T().running) { if (remaining() <= 0) finish(true); else { pushPending = !!ST.set.notify; loop(); keepAwake(true); } }
 if ("serviceWorker" in navigator) navigator.serviceWorker.register("../../sw.js").catch(() => {});
 </script>
 </body>

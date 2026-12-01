@@ -1,0 +1,13 @@
+{
+  // lifeOS notification relay — see src/index.js
+  "name": "lifeos-relay",
+  "main": "src/index.js",
+  "compatibility_date": "2025-11-01",
+  "workers_dev": true,
+  "durable_objects": { "bindings": [{ "name": "TIMERS", "class_name": "Timer" }] },
+  "migrations": [{ "tag": "v1", "new_sqlite_classes": ["Timer"] }],
+  "vars": {
+    "VAPID_PUBLIC": "BAWcHVsqykXg9Ux-SZOYOH1tc1SrU-UctvRHY_ZXUUfnLp68BGAlUrgqwOYiiFQusXfqXYqJp75bmLlBiobJvHU",
+    "VAPID_SUBJECT": "https://mohammadkilany.github.io/lifeos/"
+  }
+}

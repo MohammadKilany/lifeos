@@ -1,0 +1,3 @@
+.vapid-private.json
+node_modules/
+.wrangler/
