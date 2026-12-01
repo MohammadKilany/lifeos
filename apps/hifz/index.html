@@ -1,0 +1,648 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Hifz</title>
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="LifeOS">
+<meta name="theme-color" content="#121214">
+<link rel="manifest" href="../../manifest.webmanifest">
+<link rel="apple-touch-icon" href="../../icon-180.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Amiri+Quran&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #121214;
+    --glass: rgba(255,255,255,0.055);
+    --glass-2: rgba(255,255,255,0.09);
+    --line: rgba(255,255,255,0.08);
+    --text: #F2F2F7;
+    --muted: #8E8E93;
+    --accent: #AFA9EC;
+    --accent-1: #8B83F0;
+    --accent-2: #5B4FC9;
+    --soft: #2E2650;
+    --warn: #F0997B;
+    --good: #5DCAA5;
+    --qsize: 28px;
+  }
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  html { background: var(--bg); }
+  body {
+    margin: 0; min-height: 100vh; color: var(--text);
+    font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", system-ui, sans-serif;
+    -webkit-font-smoothing: antialiased;
+    background:
+      radial-gradient(120% 50% at 15% -10%, rgba(127,119,221,0.30), transparent 60%),
+      var(--bg);
+    background-attachment: fixed;
+  }
+  button { font-family: inherit; color: inherit; border: none; background: none; cursor: pointer; padding: 0; }
+  .glass { background: var(--glass); border: 1px solid var(--line); -webkit-backdrop-filter: blur(24px) saturate(140%); backdrop-filter: blur(24px) saturate(140%); }
+  .muted { color: var(--muted); }
+  .ar { font-family: "Amiri Quran", "Geeza Pro", serif; direction: rtl; }
+
+  /* Layout */
+  .page { padding: calc(env(safe-area-inset-top) + 14px) 18px calc(env(safe-area-inset-bottom) + 96px); max-width: 560px; margin: 0 auto; }
+  .topbar { display: flex; align-items: center; justify-content: space-between; height: 40px; margin-bottom: 10px; }
+  .iconbtn { width: 38px; height: 38px; border-radius: 50%; display: grid; place-items: center; background: var(--glass); border: 1px solid var(--line); }
+  .iconbtn svg { width: 20px; height: 20px; stroke: var(--text); }
+  .back { text-decoration: none; display: flex; align-items: center; gap: 2px; color: var(--accent); font-size: 17px; }
+  .back svg { width: 22px; height: 22px; stroke: var(--accent); }
+  h1 { font-size: 34px; font-weight: 700; letter-spacing: -0.8px; margin: 0 0 18px; }
+  h2 { font-size: 20px; font-weight: 700; letter-spacing: -0.3px; margin: 26px 4px 12px; display: flex; justify-content: space-between; align-items: baseline; }
+  h2 small { font-size: 13px; font-weight: 500; color: var(--muted); letter-spacing: 0; }
+
+  /* Stats */
+  .hero { border-radius: 24px; padding: 18px; display: flex; gap: 18px; align-items: center; }
+  .ring { position: relative; width: 88px; height: 88px; flex: none; }
+  .ring svg { width: 100%; height: 100%; transform: rotate(-90deg); }
+  .ring .lbl { position: absolute; inset: 0; display: grid; place-items: center; text-align: center; }
+  .ring b { font-size: 20px; display: block; }
+  .ring i { font-style: normal; font-size: 11px; color: var(--muted); }
+  .hero .facts { display: grid; gap: 8px; flex: 1; }
+  .fact { display: flex; justify-content: space-between; font-size: 15px; }
+  .fact span:last-child { font-weight: 600; }
+  .week { display: flex; justify-content: space-between; margin-top: 14px; padding: 14px 16px; border-radius: 20px; }
+  .day { display: grid; gap: 6px; justify-items: center; font-size: 11px; color: var(--muted); }
+  .day i { width: 26px; height: 26px; border-radius: 50%; background: rgba(255,255,255,.07); display: block; }
+  .day.on i { background: linear-gradient(145deg, var(--accent-1), var(--accent-2)); box-shadow: 0 4px 12px rgba(91,79,201,.45); }
+  .day.today { color: var(--text); font-weight: 600; }
+
+  /* Cards and rows */
+  .card { border-radius: 22px; padding: 16px; display: block; width: 100%; text-align: left; }
+  .card:active, .row:active { background: var(--glass-2); }
+  .lesson { display: flex; align-items: center; gap: 14px; }
+  .lesson .ar-name { font-size: 30px; line-height: 1.2; }
+  .tag { display: inline-block; font-size: 11px; font-weight: 600; letter-spacing: .3px; color: var(--accent); background: var(--soft); padding: 3px 8px; border-radius: 6px; margin-bottom: 6px; }
+  .bar { height: 6px; border-radius: 3px; background: rgba(255,255,255,.08); overflow: hidden; margin-top: 10px; }
+  .bar > i { display: block; height: 100%; border-radius: 3px; background: linear-gradient(90deg, var(--accent-1), var(--accent)); }
+  .list { border-radius: 22px; overflow: hidden; }
+  .row { display: flex; align-items: center; gap: 12px; padding: 13px 16px; width: 100%; text-align: left; border-bottom: 1px solid var(--line); }
+  .row:last-child { border-bottom: none; }
+  .num { width: 34px; height: 34px; border-radius: 11px; display: grid; place-items: center; font-size: 13px; font-weight: 600; background: rgba(255,255,255,.07); flex: none; }
+  .num.done { background: linear-gradient(145deg, var(--accent-1), var(--accent-2)); }
+  .num.part { background: var(--soft); color: var(--accent); }
+  .row .mid { flex: 1; min-width: 0; }
+  .row .t { font-size: 16px; font-weight: 600; }
+  .row .s { font-size: 13px; color: var(--muted); margin-top: 1px; }
+  .row .ar { font-size: 22px; flex: none; }
+  .row .bar { margin-top: 7px; height: 4px; }
+  .pill { font-size: 12px; font-weight: 600; padding: 4px 9px; border-radius: 8px; flex: none; }
+  .pill.due { background: rgba(240,153,123,.15); color: var(--warn); }
+  .pill.ok { background: rgba(93,202,165,.13); color: var(--good); }
+  .empty { padding: 22px 18px; border-radius: 22px; text-align: center; font-size: 15px; color: var(--muted); line-height: 1.5; }
+  .empty b { color: var(--text); display: block; font-size: 17px; margin-bottom: 4px; }
+  .seg { display: flex; gap: 4px; padding: 4px; border-radius: 14px; }
+  .seg button { flex: 1; padding: 9px 6px; border-radius: 10px; font-size: 14px; font-weight: 600; color: var(--muted); }
+  .seg button.on { background: rgba(255,255,255,.12); color: var(--text); }
+
+  /* Tab bar */
+  .tabbar { position: fixed; left: 50%; transform: translateX(-50%); bottom: calc(env(safe-area-inset-bottom) + 12px); display: flex; gap: 4px; padding: 6px; border-radius: 26px; z-index: 5; background: rgba(36,36,40,.72); }
+  .tabbar button { display: flex; align-items: center; gap: 7px; padding: 10px 18px; border-radius: 20px; font-size: 14px; font-weight: 600; color: var(--muted); }
+  .tabbar button svg { width: 20px; height: 20px; stroke: currentColor; }
+  .tabbar button.on { background: rgba(255,255,255,.12); color: var(--text); }
+
+  /* Reader */
+  .reader { position: fixed; inset: 0; background: var(--bg); z-index: 10; overflow-y: auto; -webkit-overflow-scrolling: touch;
+    transform: translateX(100%); transition: transform .32s cubic-bezier(.2,.8,.2,1); }
+  .reader.open { transform: none; }
+  .reader .page { padding-bottom: calc(env(safe-area-inset-bottom) + 170px); }
+  .rhead { text-align: center; margin: 4px 0 14px; }
+  .rhead .ar { font-size: 40px; line-height: 1.3; }
+  .rhead .s { font-size: 13px; color: var(--muted); }
+  .basmala { text-align: center; font-size: calc(var(--qsize) * .95); margin: 18px 0 8px; color: var(--accent); }
+  .mushaf { font-size: var(--qsize); line-height: 2.35; text-align: justify; text-align-last: center; padding: 6px 2px; }
+  .w { border-radius: 6px; padding: 0 1px; transition: background .15s, color .15s; cursor: pointer; }
+  .w { background-repeat: no-repeat; background-position: center 62%; background-size: 100% 1.05em; }
+  .w.tricky { color: #F5C4B3; background-image: linear-gradient(rgba(240,153,123,.2), rgba(240,153,123,.2)); text-decoration: underline 2px var(--warn); text-underline-offset: .55em; }
+  .w.hid { color: transparent; background-image: linear-gradient(rgba(255,255,255,.1), rgba(255,255,255,.1)); text-decoration: none; }
+  .w.hid.tricky { background-image: linear-gradient(rgba(240,153,123,.22), rgba(240,153,123,.22)); }
+  .ay.playing .w:not(.hid) { color: var(--accent); }
+  .ay.playing .w.tricky:not(.hid) { color: #F5C4B3; }
+  .mk { display: inline-grid; place-items: center; min-width: 1.5em; height: 1.5em; margin: 0 .15em; border-radius: 50%; font-size: .62em; line-height: 1; vertical-align: .15em;
+    border: 1.5px solid rgba(255,255,255,.22); color: var(--muted); font-family: -apple-system, system-ui, sans-serif; cursor: pointer; }
+  .mk.mem { border-color: transparent; background: linear-gradient(145deg, var(--accent-1), var(--accent-2)); color: #fff; }
+  .hint { font-size: 13px; color: var(--muted); text-align: center; margin: 14px 0 0; line-height: 1.5; }
+
+  .player { position: fixed; left: 12px; right: 12px; bottom: calc(env(safe-area-inset-bottom) + 12px); border-radius: 24px; padding: 12px; z-index: 11; max-width: 536px; margin: 0 auto; background: rgba(36,36,40,.8); }
+  .prow { display: flex; align-items: center; gap: 10px; }
+  .play { width: 48px; height: 48px; border-radius: 50%; display: grid; place-items: center; flex: none; background: linear-gradient(145deg, var(--accent-1), var(--accent-2)); box-shadow: 0 6px 18px rgba(91,79,201,.45); }
+  .play svg { width: 22px; height: 22px; fill: #fff; }
+  .pinfo { flex: 1; min-width: 0; }
+  .pinfo .t { font-size: 15px; font-weight: 600; }
+  .pinfo .s { font-size: 12px; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .chip { font-size: 13px; font-weight: 600; padding: 8px 11px; border-radius: 12px; background: rgba(255,255,255,.09); flex: none; }
+  .chip.on { background: var(--soft); color: var(--accent); }
+  .pactions { display: flex; gap: 8px; margin-top: 10px; }
+  .pactions button { flex: 1; padding: 11px; border-radius: 14px; font-size: 14px; font-weight: 600; background: rgba(255,255,255,.08); }
+  .pactions button.primary { background: linear-gradient(145deg, var(--accent-1), var(--accent-2)); }
+
+  /* Sheet */
+  .scrim { position: fixed; inset: 0; background: rgba(0,0,0,.5); z-index: 20; opacity: 0; pointer-events: none; transition: opacity .2s; }
+  .scrim.open { opacity: 1; pointer-events: auto; }
+  .sheet { position: fixed; left: 0; right: 0; bottom: 0; z-index: 21; max-width: 560px; margin: 0 auto; background: #1E1E22; border-radius: 26px 26px 0 0; border: 1px solid var(--line); border-bottom: none;
+    padding: 10px 18px calc(env(safe-area-inset-bottom) + 18px); transform: translateY(105%); transition: transform .3s cubic-bezier(.2,.8,.2,1); max-height: 85vh; overflow-y: auto; }
+  .sheet.open { transform: none; }
+  .grab { width: 38px; height: 5px; border-radius: 3px; background: rgba(255,255,255,.2); margin: 0 auto 14px; }
+  .sheet h3 { font-size: 18px; margin: 0 0 4px; }
+  .sheet p { font-size: 14px; color: var(--muted); margin: 0 0 16px; line-height: 1.45; }
+  .opts { display: grid; gap: 8px; }
+  .opt { display: flex; align-items: center; gap: 12px; padding: 14px; border-radius: 16px; background: rgba(255,255,255,.06); font-size: 16px; font-weight: 500; text-align: left; width: 100%; }
+  .opt svg { width: 22px; height: 22px; stroke: var(--accent); flex: none; }
+  .opt.danger { color: var(--warn); }
+  .opt.danger svg { stroke: var(--warn); }
+  .opt.sel { background: var(--soft); color: var(--accent); }
+  .rates { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+  .rate { padding: 16px 8px; border-radius: 18px; background: rgba(255,255,255,.06); text-align: center; }
+  .rate b { display: block; font-size: 16px; margin-bottom: 3px; }
+  .rate span { font-size: 12px; color: var(--muted); }
+  .rate.weak b { color: var(--warn); } .rate.okay b { color: var(--accent); } .rate.strong b { color: var(--good); }
+  textarea { width: 100%; min-height: 120px; border-radius: 14px; border: 1px solid var(--line); background: rgba(255,255,255,.05); color: var(--text); padding: 12px; font: 13px ui-monospace, monospace; }
+  input[type=range] { width: 100%; accent-color: var(--accent-1); }
+  .label { font-size: 13px; font-weight: 600; color: var(--muted); margin: 18px 2px 8px; }
+
+  .toast { position: fixed; left: 50%; top: calc(env(safe-area-inset-top) + 14px); transform: translate(-50%, -20px); opacity: 0; pointer-events: none; z-index: 30;
+    padding: 11px 16px; border-radius: 16px; font-size: 14px; font-weight: 500; white-space: nowrap; background: rgba(44,44,48,.92); border: 1px solid var(--line); transition: opacity .2s, transform .25s; }
+  .toast.show { opacity: 1; transform: translate(-50%, 0); }
+  .loading { text-align: center; padding: 80px 20px; color: var(--muted); }
+  .spin { width: 28px; height: 28px; border-radius: 50%; border: 3px solid rgba(255,255,255,.1); border-top-color: var(--accent); margin: 0 auto 14px; animation: sp 0.8s linear infinite; }
+  @keyframes sp { to { transform: rotate(360deg); } }
+  .credit { font-size: 11px; color: var(--muted); text-align: center; margin-top: 28px; line-height: 1.5; }
+</style>
+</head>
+<body>
+<div class="page" id="main">
+  <div class="topbar">
+    <a class="back" href="../../" aria-label="Back to LifeOS"><svg viewBox="0 0 24 24" fill="none" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"/></svg>LifeOS</a>
+    <button class="iconbtn" id="settingsBtn" aria-label="Settings"><svg viewBox="0 0 24 24" fill="none" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7h10M18 7h2M4 17h4M12 17h8"/><circle cx="16" cy="7" r="2"/><circle cx="10" cy="17" r="2"/></svg></button>
+  </div>
+  <div id="view"><div class="loading"><div class="spin"></div>Loading Juz Amma…</div></div>
+</div>
+
+<nav class="tabbar glass" id="tabbar">
+  <button data-tab="today" class="on"><svg viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="8.5"/><path d="M12 7.5V12l3 2"/></svg>Today</button>
+  <button data-tab="surahs"><svg viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 5.5A1.5 1.5 0 0 1 5.5 4H10a2 2 0 0 1 2 2v14a2 2 0 0 0-2-2H4zM20 5.5A1.5 1.5 0 0 0 18.5 4H14a2 2 0 0 0-2 2v14a2 2 0 0 1 2-2h6z"/></svg>Surahs</button>
+</nav>
+
+<div class="reader" id="reader"></div>
+<div class="player glass" id="player" hidden></div>
+<div class="scrim" id="scrim"></div>
+<div class="sheet" id="sheet"></div>
+<div class="toast" id="toast"></div>
+
+<script>
+/* ---------- Constants ---------- */
+const TEXT_URL = "https://api.alquran.cloud/v1/juz/30/quran-uthmani";
+const AUDIO_URL = (reciter, n) => `https://cdn.islamic.network/quran/audio/128/${reciter}/${n}.mp3`;
+const RECITERS = [
+  ["ar.alafasy", "Mishary Alafasy"],
+  ["ar.husary", "Mahmoud Al-Husary"],
+  ["ar.husarymujawwad", "Al-Husary (mujawwad)"],
+  ["ar.minshawi", "Muhammad Al-Minshawi"],
+];
+const REPEATS = [1, 3, 5, 10, 0]; // 0 = loop forever
+const KEY = "hifz.v1", TEXT_KEY = "hifz.text.v2";
+const RECENT_DAYS = 14;
+
+const ICON = {
+  play: '<svg viewBox="0 0 24 24"><path d="M8 5.5v13a1 1 0 0 0 1.5.86l10.5-6.5a1 1 0 0 0 0-1.72L9.5 4.64A1 1 0 0 0 8 5.5z"/></svg>',
+  pause: '<svg viewBox="0 0 24 24"><rect x="6" y="5" width="4.5" height="14" rx="1.2"/><rect x="13.5" y="5" width="4.5" height="14" rx="1.2"/></svg>',
+  s: (p) => `<svg viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">${p}</svg>`,
+};
+const P_PLAY = '<path d="M7 5l12 7-12 7z"/>', P_LOOP = '<path d="M17 2l3 3-3 3"/><path d="M4 11V9a4 4 0 0 1 4-4h12M7 22l-3-3 3-3"/><path d="M20 13v2a4 4 0 0 1-4 4H4"/>',
+  P_CHECK = '<path d="M5 12.5l4.5 4.5L19 7.5"/>', P_X = '<path d="M6 6l12 12M18 6L6 18"/>', P_ERASE = '<path d="M7 21h10M5.5 14.5l8-8 5 5-8 8H8z"/>',
+  P_DOTS = '<circle cx="5" cy="12" r="1.3"/><circle cx="12" cy="12" r="1.3"/><circle cx="19" cy="12" r="1.3"/>', P_RESET = '<path d="M4 4v6h6"/><path d="M5.5 15a7.5 7.5 0 1 0 1.7-7.8L4 10"/>',
+  P_COPY = '<rect x="8" y="8" width="12" height="12" rx="2.5"/><path d="M16 8V6a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2v8a2 2 0 0 0 2 2h2"/>', P_IN = '<path d="M12 4v11M7.5 10.5L12 15l4.5-4.5M5 20h14"/>';
+
+/* ---------- Helpers ---------- */
+const $ = (s) => document.querySelector(s);
+const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+const arNum = (n) => String(n).replace(/\d/g, (d) => "٠١٢٣٤٥٦٧٨٩"[d]);
+const dayKey = (d = new Date()) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+const fromKey = (k) => { const [y, m, d] = k.split("-").map(Number); return new Date(y, m - 1, d); };
+const addDays = (k, n) => { const d = fromKey(k); d.setDate(d.getDate() + n); return dayKey(d); };
+const daysBetween = (a, b) => Math.round((fromKey(b) - fromKey(a)) / 86400000);
+const ago = (k) => { if (!k) return "Never"; const n = daysBetween(k, dayKey()); return n <= 0 ? "Today" : n === 1 ? "Yesterday" : `${n} days ago`; };
+const store = {
+  get(k) { try { return JSON.parse(localStorage.getItem(k)); } catch { return null; } },
+  set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch {} },
+};
+let toastT;
+function toast(msg) { const t = $("#toast"); t.textContent = msg; t.classList.add("show"); clearTimeout(toastT); toastT = setTimeout(() => t.classList.remove("show"), 1800); }
+
+/* ---------- State ---------- */
+const DEFAULTS = { s: {}, tricky: {}, log: {}, set: { reciter: "ar.alafasy", order: "end", size: 28, rep: 3, cont: true } };
+let ST = Object.assign(structuredClone(DEFAULTS), store.get(KEY) || {});
+ST.set = Object.assign({}, DEFAULTS.set, ST.set);
+const save = () => store.set(KEY, ST);
+const sd = (n) => (ST.s[n] ||= { mem: [], at: null, last: null, iv: 0, due: null, revs: 0, rate: null });
+const logDay = (field, by = 1) => { const k = dayKey(); ST.log[k] ||= { n: 0, r: 0 }; ST.log[k][field] += by; };
+
+let Q = []; // [{n, ar, en, tr, ayahs:[{k, num, words, sajda}]}]
+const byN = (n) => Q.find((s) => s.n === n);
+const ordered = () => [...Q].sort((a, b) => ST.set.order === "end" ? b.n - a.n : a.n - b.n);
+const TOTAL = () => Q.reduce((t, s) => t + s.ayahs.length, 0);
+
+function status(s) {
+  const m = (ST.s[s.n]?.mem || []).length;
+  return m === 0 ? "new" : m >= s.ayahs.length ? "done" : "part";
+}
+function memCount() { return Q.reduce((t, s) => t + Math.min((ST.s[s.n]?.mem || []).length, s.ayahs.length), 0); }
+function isDue(s) {
+  if (status(s) !== "done") return false;
+  const d = ST.s[s.n];
+  return !d.due || d.due <= dayKey();
+}
+function isRecent(s) { const d = ST.s[s.n]; return d?.at && daysBetween(d.at, dayKey()) <= RECENT_DAYS; }
+function currentLesson() {
+  const list = ordered();
+  return list.find((s) => status(s) === "part") || list.find((s) => status(s) === "new") || null;
+}
+function streak() {
+  let k = dayKey(), n = 0;
+  const active = (k) => ST.log[k] && (ST.log[k].n + ST.log[k].r) > 0;
+  if (!active(k)) k = addDays(k, -1);
+  while (active(k)) { n++; k = addDays(k, -1); }
+  return n;
+}
+function onCompleted(n) {
+  const d = sd(n);
+  if (!d.at) { d.at = dayKey(); d.iv = 1; d.due = addDays(dayKey(), 1); }
+}
+function setAyah(n, k, on) {
+  const s = byN(n), d = sd(n), had = d.mem.includes(k);
+  if (on && !had) { d.mem.push(k); logDay("n"); }
+  if (!on && had) d.mem = d.mem.filter((x) => x !== k);
+  if (d.mem.length >= s.ayahs.length) { onCompleted(n); }
+  else { d.at = null; d.due = null; d.iv = 0; }
+  save();
+}
+function markAll(n, on) {
+  const s = byN(n), d = sd(n);
+  const added = on ? s.ayahs.length - d.mem.length : 0;
+  d.mem = on ? s.ayahs.map((a) => a.k) : [];
+  if (on) { onCompleted(n); if (added > 0) logDay("n", added); } else { d.at = null; d.due = null; d.iv = 0; }
+  save();
+}
+function logRevision(n, rate) {
+  const d = sd(n), today = dayKey();
+  if (rate === "weak") d.iv = 1;
+  else if (rate === "okay") d.iv = Math.max(2, Math.round((d.iv || 1) * 1.5));
+  else d.iv = Math.min(60, Math.max(4, Math.round((d.iv || 1) * 2.5)));
+  if (isRecent(byN(n)) && rate !== "strong") d.iv = 1; // recent surahs stay daily until they feel strong
+  d.last = today; d.due = addDays(today, d.iv); d.revs++; d.rate = rate;
+  logDay("r"); save();
+}
+
+/* ---------- Quran text ---------- */
+function parse(ayahs) {
+  const map = new Map();
+  for (const a of ayahs) {
+    let s = map.get(a.surah.number);
+    if (!s) {
+      s = { n: a.surah.number, ar: a.surah.name.replace(/^سُورَةُ\s*/, ""), en: a.surah.englishName, tr: a.surah.englishNameTranslation, ayahs: [] };
+      map.set(s.n, s);
+    }
+    let w = a.text.split(/\s+/).filter(Boolean);
+    // The first ayah of each surah includes the Bismillah in this edition; it is shown separately above the surah.
+    // Compare base letters only (diacritic order differs between editions).
+    const bare = (x) => (x || "").replace(/[ً-ٰٟۖ-ۭ]/g, "");
+    if (a.numberInSurah === 1 && s.n !== 1 && w.length > 4 && w.slice(0, 4).map(bare).join(" ") === "بسم ٱلله ٱلرحمن ٱلرحيم") w = w.slice(4);
+    s.ayahs.push({ k: a.numberInSurah, num: a.number, words: w, sajda: !!a.sajda });
+  }
+  return [...map.values()];
+}
+async function loadText() {
+  const cached = store.get(TEXT_KEY);
+  if (cached?.length === 37) { Q = cached; return; }
+  const res = await fetch(TEXT_URL);
+  if (!res.ok) throw new Error("HTTP " + res.status);
+  const json = await res.json();
+  Q = parse(json.data.ayahs);
+  store.set(TEXT_KEY, Q);
+}
+
+/* ---------- Views ---------- */
+let TAB = "today";
+function render() {
+  document.querySelectorAll("#tabbar button").forEach((b) => b.classList.toggle("on", b.dataset.tab === TAB));
+  $("#view").innerHTML = TAB === "today" ? viewToday() : viewSurahs();
+}
+function ring(pct, big, small) {
+  const C = 97.4;
+  return `<div class="ring"><svg viewBox="0 0 36 36"><circle cx="18" cy="18" r="15.5" fill="none" stroke="rgba(255,255,255,.1)" stroke-width="3"/>
+    <circle cx="18" cy="18" r="15.5" fill="none" stroke="url(#g)" stroke-width="3" stroke-linecap="round" stroke-dasharray="${C}" stroke-dashoffset="${C * (1 - pct)}"/>
+    <defs><linearGradient id="g" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#AFA9EC"/><stop offset="1" stop-color="#5B4FC9"/></linearGradient></defs></svg>
+    <div class="lbl"><div><b>${big}</b><i>${small}</i></div></div></div>`;
+}
+function surahRow(s, extra = "") {
+  const st = status(s), m = (ST.s[s.n]?.mem || []).length, pct = Math.round((m / s.ayahs.length) * 100);
+  return `<button class="row" data-open="${s.n}">
+    <div class="num ${st === "done" ? "done" : st === "part" ? "part" : ""}">${s.n}</div>
+    <div class="mid"><div class="t">${esc(s.en)}</div><div class="s">${extra || `${m}/${s.ayahs.length} ayat`}</div>
+      ${st === "part" ? `<div class="bar"><i style="width:${pct}%"></i></div>` : ""}</div>
+    <div class="ar">${esc(s.ar)}</div></button>`;
+}
+function viewToday() {
+  const total = TOTAL(), mem = memCount(), done = Q.filter((s) => status(s) === "done").length;
+  const due = ordered().filter(isDue);
+  const recent = due.filter(isRecent), older = due.filter((s) => !isRecent(s));
+  const L = currentLesson();
+  const today = dayKey();
+  const days = [...Array(7)].map((_, i) => addDays(today, i - 6));
+  const week = days.map((k) => {
+    const l = ST.log[k], on = l && (l.n + l.r) > 0;
+    return `<div class="day ${on ? "on" : ""} ${k === today ? "today" : ""}"><i></i>${fromKey(k).toLocaleDateString(undefined, { weekday: "narrow" })}</div>`;
+  }).join("");
+  const dueRow = (s) => { const d = ST.s[s.n]; return surahRow(s, `Last revised ${ago(d.last).toLowerCase()}`).replace('<div class="ar">', '<span class="pill due">Due</span><div class="ar">'); };
+
+  let lesson;
+  if (L) {
+    const m = (ST.s[L.n]?.mem || []).length, pct = Math.round((m / L.ayahs.length) * 100);
+    lesson = `<button class="card glass" data-open="${L.n}"><div class="lesson"><div style="flex:1">
+      <span class="tag">NEW · SABAQ</span><div class="t" style="font-size:18px;font-weight:700">${esc(L.en)}</div>
+      <div class="s muted" style="font-size:13px;margin-top:2px">${m} of ${L.ayahs.length} ayat · ${esc(L.tr)}</div></div>
+      <div class="ar ar-name">${esc(L.ar)}</div></div><div class="bar"><i style="width:${pct}%"></i></div></button>`;
+  } else {
+    lesson = `<div class="empty glass"><b>Juz Amma complete</b>Alhamdulillah. Keep it strong with daily revision.</div>`;
+  }
+
+  return `<h1>Hifz</h1>
+  <section class="hero glass">${ring(total ? mem / total : 0, Math.round(total ? (mem / total) * 100 : 0) + "%", "Juz Amma")}
+    <div class="facts">
+      <div class="fact"><span class="muted">Ayat memorized</span><span>${mem} / ${total}</span></div>
+      <div class="fact"><span class="muted">Surahs complete</span><span>${done} / ${Q.length}</span></div>
+      <div class="fact"><span class="muted">Streak</span><span>${streak()} day${streak() === 1 ? "" : "s"}</span></div>
+    </div></section>
+  <div class="week glass">${week}</div>
+
+  <h2>Today's lesson</h2>${lesson}
+
+  <h2>Revision <small>${due.length ? due.length + " due" : ""}</small></h2>
+  ${due.length === 0
+    ? `<div class="empty glass"><b>All caught up</b>${done ? "Nothing is due for revision today." : "Surahs you finish will show up here for revision."}</div>`
+    : `${recent.length ? `<div class="label">RECENT · SABQI</div><div class="list glass">${recent.map(dueRow).join("")}</div>` : ""}
+       ${older.length ? `<div class="label">OLDER · MANZIL</div><div class="list glass">${older.map(dueRow).join("")}</div>` : ""}`}
+  <p class="credit">Text: Tanzil Uthmani via alquran.cloud · Audio: islamic.network</p>`;
+}
+let FILTER = "all";
+function viewSurahs() {
+  const list = ordered().filter((s) => FILTER === "all" || (FILTER === "done" ? status(s) === "done" : status(s) !== "done"));
+  const rows = list.map((s) => {
+    const st = status(s), d = ST.s[s.n];
+    let extra = "";
+    if (st === "done") extra = isDue(s) ? "Due for revision" : `Next revision ${d.due ? (daysBetween(dayKey(), d.due) === 1 ? "tomorrow" : "in " + daysBetween(dayKey(), d.due) + " days") : "today"}`;
+    return surahRow(s, extra);
+  }).join("");
+  return `<h1>Surahs</h1>
+  <div class="seg glass" id="filter">
+    ${[["all", "All"], ["todo", "To memorize"], ["done", "Memorized"]].map(([k, l]) => `<button data-f="${k}" class="${FILTER === k ? "on" : ""}">${l}</button>`).join("")}
+  </div>
+  <div class="list glass" style="margin-top:14px">${rows || '<div class="empty">Nothing here yet.</div>'}</div>`;
+}
+
+/* ---------- Reader ---------- */
+let R = null; // { s, mode, shown:Set }
+function openSurah(n) {
+  const s = byN(n); if (!s) return;
+  R = { s, mode: "read", shown: new Set() };
+  stopAudio();
+  drawReader();
+  $("#reader").scrollTop = 0;
+  requestAnimationFrame(() => $("#reader").classList.add("open"));
+  history.pushState({ r: n }, "");
+}
+function closeReader() {
+  stopAudio();
+  $("#reader").classList.remove("open");
+  $("#player").hidden = true;
+  R = null;
+  render();
+}
+function drawReader() {
+  const s = R.s, d = ST.s[s.n] || { mem: [] }, mem = new Set(d.mem);
+  const tricky = ST.tricky;
+  const hideFrom = R.mode === "test" ? 0 : R.mode === "first" ? 1 : Infinity;
+  const ayat = s.ayahs.map((a, ai) => {
+    const words = a.words.map((w, wi) => {
+      const id = `${s.n}:${a.k}:${wi}`;
+      const hid = wi >= hideFrom && !R.shown.has(id);
+      return `<span class="w ${tricky[id] ? "tricky" : ""} ${hid ? "hid" : ""}" data-w="${id}">${esc(w)}</span>`;
+    }).join(" ");
+    return `<span class="ay" data-ay="${ai}">${words} <button class="mk ${mem.has(a.k) ? "mem" : ""}" data-mk="${ai}" aria-label="Ayah ${a.k}">${arNum(a.k)}</button></span>`;
+  }).join(" ");
+  const m = d.mem.length, st = status(s);
+  $("#reader").innerHTML = `<div class="page">
+    <div class="topbar">
+      <button class="back" id="rBack"><svg viewBox="0 0 24 24" fill="none" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"/></svg>Hifz</button>
+      <button class="iconbtn" id="rMore" aria-label="More">${ICON.s(P_DOTS)}</button>
+    </div>
+    <div class="rhead"><div class="ar">${esc(s.ar)}</div><div class="s">${esc(s.en)} · ${esc(s.tr)} · ${m}/${s.ayahs.length} memorized</div></div>
+    <div class="seg glass" id="mode">
+      ${[["read", "Read"], ["first", "First word"], ["test", "Test"]].map(([k, l]) => `<button data-m="${k}" class="${R.mode === k ? "on" : ""}">${l}</button>`).join("")}
+    </div>
+    <div class="basmala ar">بِسْمِ ٱللَّهِ ٱلرَّحْمَٰنِ ٱلرَّحِيمِ</div>
+    <div class="mushaf ar" id="mushaf">${ayat}</div>
+    <p class="hint">${R.mode === "read"
+      ? "Tap an ayah number to play it or mark it memorized. Tap a word you keep getting wrong to highlight it."
+      : "Recite from memory. Tap a hidden word to check it, or tap an ayah number to reveal the whole ayah."}</p>
+  </div>`;
+  drawPlayer();
+}
+function drawPlayer() {
+  if (!R) return;
+  const s = R.s, st = status(s), rep = ST.set.rep;
+  const a = s.ayahs[AU.i] || s.ayahs[0];
+  $("#player").hidden = false;
+  $("#player").innerHTML = `<div class="prow">
+      <button class="play" id="pPlay" aria-label="${AU.on ? "Pause" : "Play"}">${AU.on && !AU.paused ? ICON.pause : ICON.play}</button>
+      <div class="pinfo"><div class="t">Ayah ${AU.s === s.n ? a.k : 1}</div><div class="s">${esc(RECITERS.find((r) => r[0] === ST.set.reciter)?.[1] || "")}</div></div>
+      <button class="chip ${rep !== 1 ? "on" : ""}" id="pRep">${rep === 0 ? "∞" : rep + "×"}</button>
+      <button class="chip ${ST.set.cont ? "on" : ""}" id="pCont">${ST.set.cont ? "Continue" : "One ayah"}</button>
+    </div>
+    <div class="pactions">${st === "done"
+      ? `<button class="primary" id="pRev">Log revision</button>`
+      : `<button id="pAll">Mark all memorized</button>`}</div>`;
+}
+
+/* ---------- Audio ---------- */
+const audio = new Audio();
+audio.preload = "auto";
+const AU = { on: false, paused: false, s: null, i: 0, left: 0, one: false };
+function hl() {
+  document.querySelectorAll(".ay.playing").forEach((e) => e.classList.remove("playing"));
+  if (AU.on && R && AU.s === R.s.n) {
+    const el = document.querySelector(`.ay[data-ay="${AU.i}"]`);
+    if (el) { el.classList.add("playing"); el.scrollIntoView({ block: "center", behavior: "smooth" }); }
+  }
+}
+function loadAyah() {
+  const s = byN(AU.s), a = s.ayahs[AU.i];
+  audio.src = AUDIO_URL(ST.set.reciter, a.num);
+  audio.play().catch(() => { toast("Couldn't play audio. Check your connection."); stopAudio(); });
+  hl(); drawPlayer();
+}
+function playFrom(i, one = false) {
+  AU.on = true; AU.paused = false; AU.s = R.s.n; AU.i = i; AU.one = one; AU.left = one ? 0 : ST.set.rep;
+  loadAyah();
+}
+function stopAudio() { audio.pause(); AU.on = false; AU.paused = false; AU.one = false; hl(); drawPlayer(); }
+audio.addEventListener("ended", () => {
+  if (!AU.on) return;
+  if (AU.left === 0) { audio.currentTime = 0; audio.play(); return; } // loop forever
+  AU.left--;
+  if (AU.left > 0) { audio.currentTime = 0; audio.play(); return; }
+  const s = byN(AU.s);
+  if (ST.set.cont && AU.i < s.ayahs.length - 1) { AU.i++; AU.left = ST.set.rep; loadAyah(); }
+  else stopAudio();
+});
+
+/* ---------- Sheets ---------- */
+function sheet(html) { $("#sheet").innerHTML = '<div class="grab"></div>' + html; $("#sheet").classList.add("open"); $("#scrim").classList.add("open"); }
+function closeSheet() { $("#sheet").classList.remove("open"); $("#scrim").classList.remove("open"); }
+const opt = (id, icon, label, cls = "") => `<button class="opt ${cls}" data-act="${id}">${ICON.s(icon)}${label}</button>`;
+
+function ayahSheet(ai) {
+  const s = R.s, a = s.ayahs[ai], mem = (ST.s[s.n]?.mem || []).includes(a.k);
+  const hasTricky = a.words.some((_, wi) => ST.tricky[`${s.n}:${a.k}:${wi}`]);
+  sheet(`<h3>${esc(s.en)} · Ayah ${a.k}</h3><p class="ar" style="font-size:22px;line-height:1.9;color:var(--text);text-align:right">${esc(a.words.slice(0, 6).join(" "))}${a.words.length > 6 ? " …" : ""}</p>
+    <div class="opts">
+      ${R.mode !== "read" ? opt("reveal", '<path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/>', "Reveal this ayah") : ""}
+      ${opt("play", P_PLAY, "Play from here")}
+      ${opt("loop", P_LOOP, "Loop this ayah")}
+      ${opt("mem", mem ? P_X : P_CHECK, mem ? "Unmark memorized" : "Mark memorized", mem ? "" : "sel")}
+      ${hasTricky ? opt("clear", P_ERASE, "Clear highlighted words") : ""}
+    </div>`);
+  $("#sheet").onclick = (e) => {
+    const b = e.target.closest("[data-act]"); if (!b) return;
+    const act = b.dataset.act; closeSheet();
+    if (act === "play") playFrom(ai);
+    if (act === "loop") playFrom(ai, true);
+    if (act === "reveal") { a.words.forEach((_, wi) => R.shown.add(`${s.n}:${a.k}:${wi}`)); drawReader(); }
+    if (act === "mem") { const wasDone = status(s) === "done"; setAyah(s.n, a.k, !mem); drawReader(); if (!wasDone && status(s) === "done") toast(`${s.en} memorized. Masha'Allah!`); }
+    if (act === "clear") { a.words.forEach((_, wi) => delete ST.tricky[`${s.n}:${a.k}:${wi}`]); save(); drawReader(); }
+  };
+}
+function moreSheet() {
+  const s = R.s, st = status(s);
+  sheet(`<h3>${esc(s.en)}</h3><p>${(ST.s[s.n]?.revs || 0)} revisions logged · last ${ago(ST.s[s.n]?.last).toLowerCase()}</p>
+    <div class="opts">
+      ${opt("playall", P_PLAY, "Play whole surah")}
+      ${st !== "done" ? opt("all", P_CHECK, "Mark whole surah memorized") : opt("rev", P_CHECK, "Log revision")}
+      ${opt("cleart", P_ERASE, "Clear highlighted words")}
+      ${st !== "new" ? opt("reset", P_RESET, "Reset progress for this surah", "danger") : ""}
+    </div>`);
+  $("#sheet").onclick = (e) => {
+    const b = e.target.closest("[data-act]"); if (!b) return;
+    const act = b.dataset.act; closeSheet();
+    if (act === "playall") { const c = ST.set.cont; ST.set.cont = true; save(); playFrom(0); if (!c) toast("Continue is on so the whole surah plays"); }
+    if (act === "all") { markAll(s.n, true); drawReader(); toast(`${s.en} memorized. Masha'Allah!`); }
+    if (act === "rev") setTimeout(revSheet, 250);
+    if (act === "cleart") { Object.keys(ST.tricky).forEach((k) => k.startsWith(s.n + ":") && delete ST.tricky[k]); save(); drawReader(); }
+    if (act === "reset") { if (confirm(`Reset all progress for ${s.en}?`)) { markAll(s.n, false); delete ST.s[s.n]; save(); drawReader(); } }
+  };
+}
+function revSheet() {
+  const s = R.s;
+  sheet(`<h3>How did ${esc(s.en)} go?</h3><p>Be honest. Weaker surahs come back sooner, strong ones are spaced out further.</p>
+    <div class="rates">
+      <button class="rate weak" data-rate="weak"><b>Weak</b><span>Several mistakes</span></button>
+      <button class="rate okay" data-rate="okay"><b>Okay</b><span>A few slips</span></button>
+      <button class="rate strong" data-rate="strong"><b>Strong</b><span>Smooth</span></button>
+    </div>`);
+  $("#sheet").onclick = (e) => {
+    const b = e.target.closest("[data-rate]"); if (!b) return;
+    logRevision(s.n, b.dataset.rate); closeSheet();
+    const d = ST.s[s.n];
+    toast(`Next revision ${d.iv === 1 ? "tomorrow" : "in " + d.iv + " days"}`);
+    drawReader();
+  };
+}
+function settingsSheet() {
+  sheet(`<h3>Settings</h3>
+    <div class="label">RECITER</div>
+    <div class="opts">${RECITERS.map(([id, n]) => `<button class="opt ${ST.set.reciter === id ? "sel" : ""}" data-rec="${id}">${n}</button>`).join("")}</div>
+    <div class="label">ORDER</div>
+    <div class="seg" style="background:rgba(255,255,255,.06)">
+      <button data-ord="end" class="${ST.set.order === "end" ? "on" : ""}">From An-Nas</button>
+      <button data-ord="start" class="${ST.set.order === "start" ? "on" : ""}">From An-Naba</button></div>
+    <div class="label">ARABIC TEXT SIZE</div>
+    <input type="range" min="20" max="44" step="1" value="${ST.set.size}" id="sz">
+    <p class="ar" id="szp" style="font-size:${ST.set.size}px;color:var(--text);text-align:center;margin:8px 0 0">قُلْ هُوَ ٱللَّهُ أَحَدٌ</p>
+    <div class="label">BACKUP</div>
+    <p>Your progress is saved on this phone only. Copy a backup now and then and keep it in Notes.</p>
+    <div class="opts">${opt("copy", P_COPY, "Copy backup")}${opt("restore", P_IN, "Restore from backup")}</div>
+    <div id="restoreBox" hidden style="margin-top:10px"><textarea id="restoreText" placeholder="Paste your backup here"></textarea>
+      <button class="opt sel" data-act="doRestore" style="margin-top:8px;justify-content:center">Restore</button></div>`);
+  $("#sz").oninput = (e) => { ST.set.size = +e.target.value; document.documentElement.style.setProperty("--qsize", ST.set.size + "px"); $("#szp").style.fontSize = ST.set.size + "px"; save(); };
+  $("#sheet").onclick = async (e) => {
+    const rec = e.target.closest("[data-rec]"), ord = e.target.closest("[data-ord]"), act = e.target.closest("[data-act]");
+    if (rec) { ST.set.reciter = rec.dataset.rec; save(); if (AU.on) stopAudio(); settingsSheet(); drawPlayer(); }
+    if (ord) { ST.set.order = ord.dataset.ord; save(); settingsSheet(); render(); }
+    if (act?.dataset.act === "copy") {
+      const txt = JSON.stringify({ app: "lifeos-hifz", v: 1, data: { s: ST.s, tricky: ST.tricky, log: ST.log, set: ST.set } });
+      try { await navigator.clipboard.writeText(txt); toast("Backup copied"); } catch { $("#restoreBox").hidden = false; $("#restoreText").value = txt; toast("Select the text below and copy it"); }
+    }
+    if (act?.dataset.act === "restore") { $("#restoreBox").hidden = false; $("#restoreText").value = ""; $("#restoreText").focus(); }
+    if (act?.dataset.act === "doRestore") {
+      try {
+        const j = JSON.parse($("#restoreText").value);
+        if (j.app !== "lifeos-hifz") throw 0;
+        ST = Object.assign(structuredClone(DEFAULTS), j.data); ST.set = Object.assign({}, DEFAULTS.set, ST.set);
+        save(); closeSheet(); render(); toast("Backup restored");
+      } catch { toast("That doesn't look like a Hifz backup"); }
+    }
+  };
+}
+
+/* ---------- Events ---------- */
+document.addEventListener("click", (e) => {
+  const open = e.target.closest("[data-open]"); if (open) return openSurah(+open.dataset.open);
+  const tab = e.target.closest("[data-tab]"); if (tab) { TAB = tab.dataset.tab; render(); window.scrollTo({ top: 0 }); return; }
+  const f = e.target.closest("[data-f]"); if (f) { FILTER = f.dataset.f; render(); return; }
+});
+$("#settingsBtn").onclick = settingsSheet;
+$("#scrim").onclick = closeSheet;
+$("#reader").addEventListener("click", (e) => {
+  if (e.target.closest("#rBack")) return history.back();
+  if (e.target.closest("#rMore")) return moreSheet();
+  const m = e.target.closest("[data-m]"); if (m) { R.mode = m.dataset.m; R.shown.clear(); drawReader(); return; }
+  const mk = e.target.closest("[data-mk]"); if (mk) return ayahSheet(+mk.dataset.mk);
+  const w = e.target.closest("[data-w]");
+  if (w) {
+    const id = w.dataset.w;
+    if (w.classList.contains("hid")) { R.shown.add(id); w.classList.remove("hid"); return; }
+    if (ST.tricky[id]) delete ST.tricky[id]; else ST.tricky[id] = 1;
+    save(); w.classList.toggle("tricky");
+  }
+});
+$("#player").addEventListener("click", (e) => {
+  if (e.target.closest("#pPlay")) {
+    if (!AU.on || AU.s !== R.s.n) playFrom(0);
+    else if (AU.paused) { audio.play(); AU.paused = false; drawPlayer(); }
+    else { audio.pause(); AU.paused = true; drawPlayer(); }
+  }
+  if (e.target.closest("#pRep")) { const i = REPEATS.indexOf(ST.set.rep); ST.set.rep = REPEATS[(i + 1) % REPEATS.length]; if (AU.on && !AU.one) AU.left = ST.set.rep; save(); drawPlayer(); }
+  if (e.target.closest("#pCont")) { ST.set.cont = !ST.set.cont; save(); drawPlayer(); }
+  if (e.target.closest("#pAll")) { markAll(R.s.n, true); drawReader(); toast(`${R.s.en} memorized. Masha'Allah!`); }
+  if (e.target.closest("#pRev")) revSheet();
+});
+window.addEventListener("popstate", () => { if (R) closeReader(); });
+
+/* ---------- Start ---------- */
+document.documentElement.style.setProperty("--qsize", ST.set.size + "px");
+(async function start() {
+  try { await loadText(); render(); }
+  catch (err) {
+    $("#view").innerHTML = `<div class="empty glass" style="margin-top:40px"><b>Couldn't load the Quran text</b>Connect to the internet once so it can be saved on your phone.<br><br><button class="chip on" onclick="location.reload()">Try again</button></div>`;
+  }
+})();
+if ("serviceWorker" in navigator) navigator.serviceWorker.register("../../sw.js").catch(() => {});
+</script>
+</body>
+</html>

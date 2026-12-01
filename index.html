@@ -1,0 +1,226 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>LifeOS</title>
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="LifeOS">
+<meta name="theme-color" content="#121214">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icon-180.png">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<style>
+  :root {
+    --bg: #121214;
+    --glass: rgba(255,255,255,0.055);
+    --glass-press: rgba(255,255,255,0.10);
+    --line: rgba(255,255,255,0.08);
+    --text: #F2F2F7;
+    --muted: #8E8E93;
+    --accent: #AFA9EC;
+    --accent-1: #8B83F0;
+    --accent-2: #5B4FC9;
+  }
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  html { background: var(--bg); }
+  body {
+    margin: 0; min-height: 100vh; color: var(--text);
+    font-family: -apple-system, BlinkMacSystemFont, "SF Pro Display", system-ui, sans-serif;
+    -webkit-font-smoothing: antialiased;
+    padding: calc(env(safe-area-inset-top) + 24px) 18px calc(env(safe-area-inset-bottom) + 32px);
+    -webkit-user-select: none; user-select: none;
+    background:
+      radial-gradient(120% 60% at 15% -10%, rgba(127,119,221,0.35), transparent 60%),
+      radial-gradient(90% 50% at 100% 0%, rgba(83,74,183,0.22), transparent 60%),
+      var(--bg);
+    background-attachment: fixed;
+  }
+  main { max-width: 520px; margin: 0 auto; }
+
+  header { display: flex; align-items: flex-end; justify-content: space-between; margin-bottom: 22px; }
+  .date { font-size: 13px; font-weight: 600; color: var(--accent); letter-spacing: .2px; margin: 0 0 4px; }
+  h1 { font-size: 34px; font-weight: 700; letter-spacing: -0.8px; margin: 0; line-height: 1.1; }
+  .avatar {
+    width: 42px; height: 42px; border-radius: 50%; flex: none;
+    background: linear-gradient(135deg, var(--accent-1), var(--accent-2));
+    display: grid; place-items: center; font-weight: 600; font-size: 16px;
+    box-shadow: 0 6px 20px rgba(91,79,201,.45);
+  }
+
+  .glass {
+    background: var(--glass); border: 1px solid var(--line);
+    -webkit-backdrop-filter: blur(24px) saturate(140%); backdrop-filter: blur(24px) saturate(140%);
+  }
+
+  .today { border-radius: 24px; padding: 18px; display: flex; align-items: center; gap: 16px; margin-bottom: 28px; }
+  .ring { position: relative; width: 58px; height: 58px; flex: none; }
+  .ring svg { width: 100%; height: 100%; transform: rotate(-90deg); }
+  .ring span { position: absolute; inset: 0; display: grid; place-items: center; font-size: 14px; font-weight: 600; }
+  .today h2 { font-size: 17px; font-weight: 600; margin: 0 0 3px; }
+  .today p { font-size: 14px; color: var(--muted); margin: 0; line-height: 1.35; }
+
+  .section { display: flex; justify-content: space-between; align-items: baseline; margin: 0 4px 12px; }
+  .section h3 { font-size: 20px; font-weight: 700; letter-spacing: -0.3px; margin: 0; }
+  .section span { font-size: 13px; color: var(--muted); }
+
+  .grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+  .tile {
+    position: relative; display: flex; flex-direction: column; justify-content: space-between;
+    min-height: 128px; padding: 16px; border-radius: 24px;
+    color: var(--text); text-decoration: none; text-align: left;
+    font-family: inherit; cursor: pointer;
+    transition: transform .15s ease, background .15s ease;
+    opacity: 0; animation: rise .5s cubic-bezier(.2,.8,.2,1) forwards;
+  }
+  .tile:active { transform: scale(.965); background: var(--glass-press); }
+  .chip {
+    width: 44px; height: 44px; border-radius: 14px; display: grid; place-items: center;
+    background: linear-gradient(145deg, var(--accent-1), var(--accent-2));
+    box-shadow: 0 6px 18px rgba(91,79,201,.40), inset 0 1px 0 rgba(255,255,255,.25);
+  }
+  .chip svg { width: 24px; height: 24px; stroke: #fff; }
+  .tile.soon .chip { background: rgba(255,255,255,.08); box-shadow: inset 0 1px 0 rgba(255,255,255,.08); }
+  .tile.soon .chip svg { stroke: var(--accent); }
+  .name { font-size: 17px; font-weight: 600; margin-top: 14px; }
+  .sub { font-size: 13px; color: var(--muted); margin-top: 2px; }
+  .arrow { position: absolute; top: 18px; right: 16px; width: 18px; height: 18px; stroke: var(--muted); }
+
+  @keyframes rise { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: none; } }
+  .fade { opacity: 0; animation: rise .5s cubic-bezier(.2,.8,.2,1) forwards; }
+
+  .toast {
+    position: fixed; left: 50%; bottom: calc(env(safe-area-inset-bottom) + 28px);
+    transform: translate(-50%, 16px); opacity: 0; pointer-events: none;
+    padding: 12px 18px; border-radius: 16px; font-size: 14px; font-weight: 500; white-space: nowrap;
+    background: rgba(44,44,48,.85); border: 1px solid var(--line);
+    -webkit-backdrop-filter: blur(20px); backdrop-filter: blur(20px);
+    transition: opacity .2s, transform .25s cubic-bezier(.2,.8,.2,1);
+  }
+  .toast.show { opacity: 1; transform: translate(-50%, 0); }
+</style>
+</head>
+<body>
+<main>
+  <header class="fade">
+    <div>
+      <p class="date" id="date"></p>
+      <h1 id="greeting">LifeOS</h1>
+    </div>
+    <div class="avatar" aria-hidden="true">L</div>
+  </header>
+
+  <section class="today glass fade" style="animation-delay:.05s">
+    <div class="ring">
+      <svg viewBox="0 0 36 36" aria-hidden="true">
+        <circle cx="18" cy="18" r="15.5" fill="none" stroke="rgba(255,255,255,.1)" stroke-width="3.5"/>
+        <circle id="ring-bar" cx="18" cy="18" r="15.5" fill="none" stroke="url(#rg)" stroke-width="3.5"
+                stroke-linecap="round" stroke-dasharray="97.4" stroke-dashoffset="97.4"
+                style="transition: stroke-dashoffset 1s cubic-bezier(.2,.8,.2,1) .3s"/>
+        <defs><linearGradient id="rg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#AFA9EC"/><stop offset="1" stop-color="#5B4FC9"/></linearGradient></defs>
+      </svg>
+      <span id="ring-text">0%</span>
+    </div>
+    <div>
+      <h2>Today</h2>
+      <p id="today-text">Your apps will show today's highlights here.</p>
+    </div>
+  </section>
+
+  <div class="section fade" style="animation-delay:.1s">
+    <h3>Apps</h3>
+    <span id="count"></span>
+  </div>
+  <div class="grid" id="grid"></div>
+</main>
+<div class="toast" id="toast"></div>
+
+<script>
+  // Reads the Hifz app's saved progress for the home screen.
+  function readHifz() {
+    try {
+      const st = JSON.parse(localStorage.getItem("hifz.v1")) || {};
+      const text = JSON.parse(localStorage.getItem("hifz.text.v2")) || [];
+      const today = new Date(); const k = `${today.getFullYear()}-${String(today.getMonth()+1).padStart(2,"0")}-${String(today.getDate()).padStart(2,"0")}`;
+      let mem = 0, total = 0, due = 0;
+      for (const s of text) {
+        const d = (st.s || {})[s.n], m = Math.min(d?.mem?.length || 0, s.ayahs.length);
+        mem += m; total += s.ayahs.length;
+        if (m >= s.ayahs.length && (!d.due || d.due <= k)) due++;
+      }
+      return total ? { mem, total, due } : null;
+    } catch { return null; }
+  }
+  const HIFZ = readHifz();
+  const hifzSub = HIFZ ? (HIFZ.due ? `${HIFZ.due} to revise` : `${HIFZ.mem} of ${HIFZ.total} ayat`) : "Juz Amma";
+
+  // Your apps. Add one here and it appears on the home screen.
+  // status: "ready" opens the link, "soon" shows a placeholder.
+  const APPS = [
+    { name: "Hifz",    icon: "book",    href: "apps/hifz/",    status: "ready", sub: hifzSub },
+    { name: "Habits",  icon: "check",   href: "apps/habits/",  status: "soon" },
+    { name: "Workout", icon: "barbell", href: "apps/workout/", status: "soon" },
+    { name: "Money",   icon: "wallet",  href: "apps/money/",   status: "soon" },
+    { name: "Notes",   icon: "notes",   href: "apps/notes/",   status: "soon" },
+  ];
+
+  const ICONS = {
+    check:   '<rect x="3.5" y="3.5" width="17" height="17" rx="4.5"/><path d="M8 12.2l2.8 2.8L16 9.5"/>',
+    barbell: '<path d="M6.5 7v10M17.5 7v10M3.5 9.5v5M20.5 9.5v5M6.5 12h11"/>',
+    wallet:  '<rect x="3" y="6" width="18" height="13" rx="3"/><path d="M3 10h18M16 14.5h1.5"/>',
+    notes:   '<rect x="5" y="3.5" width="14" height="17" rx="3"/><path d="M9 8h6M9 12h6M9 16h3.5"/>',
+    book:    '<path d="M4 5.5A1.5 1.5 0 0 1 5.5 4H10a2 2 0 0 1 2 2v14a2 2 0 0 0-2-2H4zM20 5.5A1.5 1.5 0 0 0 18.5 4H14a2 2 0 0 0-2 2v14a2 2 0 0 1 2-2h6z"/>',
+    star:    '<path d="M12 3.5l2.6 5.3 5.9.9-4.3 4.1 1 5.8L12 16.9l-5.2 2.7 1-5.8-4.3-4.1 5.9-.9z"/>',
+  };
+  const svg = (name, cls = "") =>
+    `<svg class="${cls}" viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${ICONS[name] || ICONS.star}</svg>`;
+  const ARROW = '<svg class="arrow" viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 17L17 7M9 7h8v8"/></svg>';
+
+  const now = new Date();
+  document.getElementById("date").textContent =
+    now.toLocaleDateString(undefined, { weekday: "long", month: "long", day: "numeric" });
+  const h = now.getHours();
+  document.getElementById("greeting").textContent =
+    h < 5 ? "Good night" : h < 12 ? "Good morning" : h < 18 ? "Good afternoon" : "Good evening";
+
+  const ready = APPS.filter(a => a.status === "ready").length;
+  document.getElementById("count").textContent = `${ready} of ${APPS.length} ready`;
+  // Today card: Juz Amma progress and what's due for revision.
+  const pct = HIFZ ? HIFZ.mem / HIFZ.total : 0;
+  document.getElementById("today-text").textContent = !HIFZ || HIFZ.mem === 0
+    ? "Open Hifz to start tracking Juz Amma."
+    : HIFZ.due
+      ? `${HIFZ.due} surah${HIFZ.due === 1 ? "" : "s"} to revise · ${HIFZ.mem} of ${HIFZ.total} ayat memorized`
+      : `Revision done · ${HIFZ.mem} of ${HIFZ.total} ayat memorized`;
+  requestAnimationFrame(() => {
+    document.getElementById("ring-bar").style.strokeDashoffset = 97.4 * (1 - pct);
+    document.getElementById("ring-text").textContent = Math.round(pct * 100) + "%";
+  });
+
+  const grid = document.getElementById("grid");
+  const toast = document.getElementById("toast");
+  let toastTimer;
+  APPS.forEach((app, i) => {
+    const isReady = app.status === "ready";
+    const el = document.createElement(isReady ? "a" : "button");
+    el.className = "tile glass" + (isReady ? "" : " soon");
+    el.style.animationDelay = (0.15 + i * 0.06) + "s";
+    el.innerHTML =
+      `<div class="chip">${svg(app.icon)}</div>` +
+      (isReady ? ARROW : "") +
+      `<div><div class="name">${app.name}</div><div class="sub">${isReady ? (app.sub || "Open") : "Coming soon"}</div></div>`;
+    if (isReady) el.href = app.href;
+    else el.addEventListener("click", () => {
+      toast.textContent = `${app.name} is coming soon`;
+      toast.classList.add("show");
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => toast.classList.remove("show"), 1600);
+    });
+    grid.appendChild(el);
+  });
+  if ("serviceWorker" in navigator) navigator.serviceWorker.register("sw.js").catch(() => {});
+</script>
+</body>
+</html>
