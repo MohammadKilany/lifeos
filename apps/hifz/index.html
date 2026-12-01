@@ -100,6 +100,8 @@
   .row .bar { margin-top: 7px; height: 4px; }
   .pill { font-size: 12px; font-weight: 600; padding: 4px 9px; border-radius: 8px; flex: none; }
   .pill.due { background: rgba(240,153,123,.15); color: var(--warn); }
+  .pill.ok { background: rgba(93,202,165,.13); color: var(--good); }
+  .switchrow small { display: block; font-size: 12px; color: var(--muted); font-weight: 400; margin-top: 2px; }
   .pill.cur { background: rgba(139,131,240,.18); color: var(--accent); }
   .pct { font-size: 13px; font-weight: 600; color: var(--muted); flex: none; min-width: 38px; text-align: right; }
   .empty { padding: var(--s5) var(--s4); border-radius: 22px; text-align: center; font-size: 15px; color: var(--muted); line-height: 1.5; }
@@ -203,6 +205,41 @@
   .loading { text-align: center; padding: 80px 20px; color: var(--muted); }
   .spin { width: 28px; height: 28px; border-radius: 50%; border: 3px solid rgba(255,255,255,.1); border-top-color: var(--accent); margin: 0 auto 14px; animation: sp 0.8s linear infinite; }
   @keyframes sp { to { transform: rotate(360deg); } }
+  /* Homework */
+  .linkbtn { color: var(--accent); font-size: 14px; font-weight: 600; }
+  .hwlist { display: grid; gap: var(--s3); }
+  .hw { position: relative; border-radius: 22px; overflow: hidden; }
+  .hw::before { content: ""; position: absolute; left: 0; top: 0; bottom: 0; width: 4px; background: linear-gradient(180deg, var(--accent-1), var(--accent-2)); }
+  .hw.soon::before { background: #F0997B; } .hw.over::before { background: #E5484D; } .hw.isdone::before { background: var(--good); }
+  .hw-main { display: grid; gap: 6px; width: 100%; text-align: left; padding: var(--s4) var(--s4) 14px calc(var(--s4) + 4px); }
+  .hw-main:active { background: var(--glass-2); }
+  .hw-top { display: flex; align-items: center; justify-content: space-between; gap: var(--s2); padding-right: 40px; }
+  .hw-top .tag { margin: 0; }
+  .hw-due { font-size: 13px; font-weight: 600; color: var(--accent); white-space: nowrap; }
+  .hw.soon .hw-due { color: #F0997B; } .hw.over .hw-due { color: #FF8A8E; } .hw.isdone .hw-due { color: var(--good); }
+  .hw-title { font-size: 19px; font-weight: 700; letter-spacing: -.3px; }
+  .hw-sub { font-size: 14px; color: var(--muted); }
+  .hw .bar { margin-top: 4px; }
+  .hw.isdone .bar > i { background: var(--good); }
+  .hw-count { font-size: 12px; color: var(--muted); }
+  .hw-edit { position: absolute; top: 10px; right: 10px; width: 34px; height: 34px; border-radius: 50%; display: grid; place-items: center; }
+  .hw-edit svg { width: 17px; height: 17px; stroke: var(--muted); }
+  .hw-empty { display: block; width: 100%; }
+  .hwrange { display: flex; gap: var(--s2); align-items: stretch; }
+  .hwrange select, .hwrange input { height: 48px; border-radius: 14px; border: 1px solid var(--line); background: rgba(255,255,255,.06); color: var(--text); font: inherit; font-size: 16px; padding: 0 var(--s3); outline: none; }
+  .hwrange select { flex: 1; min-width: 0; appearance: none; -webkit-appearance: none; }
+  .hwrange label { display: flex; align-items: center; gap: var(--s2); font-size: 13px; color: var(--muted); flex: none; }
+  .hwrange input { width: 72px; text-align: center; }
+  .hwchips { display: flex; flex-wrap: wrap; gap: var(--s2); }
+  .hchip { position: relative; height: 36px; padding: 0 var(--s3); border-radius: 11px; font-size: 14px; font-weight: 600; background: rgba(255,255,255,.07); color: var(--muted); display: inline-flex; align-items: center; }
+  .hchip.on { background: var(--soft); color: var(--accent); }
+  .hchip.day { min-width: 44px; justify-content: center; padding: 0 var(--s2); }
+  .hchip input[type=date] { position: absolute; inset: 0; opacity: 0; width: 100%; height: 100%; }
+  .hwnote { font-size: 12px !important; margin: 0 !important; }
+  .hwbtns { display: flex; gap: var(--s2); margin-top: var(--s2); }
+  .hbtn { flex: 1; height: 50px; border-radius: 14px; font-size: 16px; font-weight: 600; background: rgba(255,255,255,.08); }
+  .hbtn.primary { background: linear-gradient(145deg, var(--accent-1), var(--accent-2)); }
+  .hbtn.danger { color: var(--warn); flex: 0 0 34%; }
   .credit { font-size: 11px; color: var(--muted); text-align: center; margin-top: var(--s6); line-height: 1.5; }
 </style>
 </head>
@@ -283,6 +320,7 @@ const P_PLAY = '<path d="M7 5l12 7-12 7z"/>', P_LOOP = '<path d="M17 2l3 3-3 3"/
   P_DOTS = '<circle cx="5" cy="12" r="1.3"/><circle cx="12" cy="12" r="1.3"/><circle cx="19" cy="12" r="1.3"/>', P_RESET = '<path d="M4 4v6h6"/><path d="M5.5 15a7.5 7.5 0 1 0 1.7-7.8L4 10"/>',
   P_COPY = '<rect x="8" y="8" width="12" height="12" rx="2.5"/><path d="M16 8V6a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2v8a2 2 0 0 0 2 2h2"/>', P_IN = '<path d="M12 4v11M7.5 10.5L12 15l4.5-4.5M5 20h14"/>',
   P_EYE = '<path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/>', P_DOWN = '<path d="M6 9l6 6 6-6"/>',
+  P_EDIT = '<path d="M4 20h4L19 9a2.8 2.8 0 0 0-4-4L4 16z"/><path d="M13.5 6.5l4 4"/>',
   P_INFO = '<circle cx="12" cy="12" r="9"/><path d="M12 11v5.5M12 7.6v.1"/>';
 
 /* ---------- Helpers ---------- */
@@ -386,7 +424,7 @@ function syncSection(x) {
 }
 function setAyah(x, k, on) {
   const d = sd(x.n), had = d.mem.includes(k);
-  if (on && !had) { d.mem.push(k); logDay("n"); }
+  if (on && !had) { d.mem.push(k); logDay("n"); hwTrack(x.n, k); }
   if (!on && had) d.mem = d.mem.filter((v) => v !== k);
   syncSection(x); save();
 }
@@ -394,7 +432,7 @@ function markAll(x, on) {
   const d = sd(x.n), inRange = (k) => k >= x.from && k <= x.to;
   if (on) {
     const have = new Set(d.mem); let added = 0;
-    for (let k = x.from; k <= x.to; k++) if (!have.has(k)) { d.mem.push(k); added++; }
+    for (let k = x.from; k <= x.to; k++) if (!have.has(k)) { d.mem.push(k); added++; hwTrack(x.n, k); }
     if (added) logDay("n", added);
   } else d.mem = d.mem.filter((k) => !inRange(k));
   syncSection(x); save();
@@ -411,11 +449,185 @@ function logRevision(x, rate) {
 
 /* Saves progress and a small summary the lifeOS home screen reads. */
 function save() {
+  if (META) hwCheck();
   store.set(KEY, ST);
   if (!META) return;
   const j = ST.set.juz;
-  const sum = { juz: j, juzMem: juzMem(j), juzTotal: juzTotal(j), totalMem: totalMem(), due: dueSections().length, streak: streak(), pool: (store.get(SUMMARY_KEY) || {}).pool || [] };
+  const next = hwActive()[0];
+  const sum = { juz: j, juzMem: juzMem(j), juzTotal: juzTotal(j), totalMem: totalMem(), due: dueSections().length, streak: streak(), pool: (store.get(SUMMARY_KEY) || {}).pool || [],
+    hw: next ? { label: hwLabel(next), due: next.due, left: hwProgress(next).left, type: next.type } : null };
   store.set(SUMMARY_KEY, sum);
+  hwScheduleSync();
+}
+
+/* ---------- Homework (deadlines from your teacher) ----------
+   hw: { id, type: "new" | "rev", s1, a1, s2, a2, due: "YYYY-MM-DD", created: "YYYY-MM-DD", log: { day: ayat added }, done: day | null, onTime }
+   "new"  = memorize every ayah from s1:a1 to s2:a2 by the due date (completes when they're all marked memorized)
+   "rev"  = revise that part by the due date (completes when each section in it has a revision logged after the homework was set) */
+const hwList = () => (ST.hw ||= []);
+const hwActive = () => hwList().filter((h) => !h.done).sort((a, b) => a.due.localeCompare(b.due));
+function hwParts(h) {
+  const out = [];
+  for (let n = h.s1; n <= h.s2; n++) out.push({ n, from: n === h.s1 ? h.a1 : 1, to: n === h.s2 ? h.a2 : surah(n).count });
+  return out;
+}
+/* The Hifz sections (surah parts within a juz) that overlap the homework, narrowed to its range. */
+function hwSections(h) {
+  const out = [];
+  for (const p of hwParts(h)) for (const x of allSections()) {
+    if (x.n !== p.n || x.to < p.from || x.from > p.to) continue;
+    const from = Math.max(x.from, p.from), to = Math.min(x.to, p.to);
+    out.push({ ...x, from, to, len: to - from + 1, whole: x.whole && from === x.from && to === x.to });
+  }
+  return out;
+}
+function hwLabel(h) {
+  const a = surah(h.s1), b = surah(h.s2);
+  if (h.s1 === h.s2) return h.a1 === 1 && h.a2 === a.count ? a.en : `${a.en} ${h.a1}–${h.a2}`;
+  if (h.a1 === 1 && h.a2 === b.count) return `${a.en} – ${b.en}`; // whole surahs
+  return `${a.en} ${h.a1} – ${b.en} ${h.a2}`;
+}
+function hwProgress(h) {
+  if (h.type === "rev") {
+    const secs = hwSections(h), done = secs.filter((x) => (ST.u[x.key]?.last || "") >= h.created).length;
+    return { done, total: secs.length, left: secs.length - done, unit: "section" };
+  }
+  let done = 0, total = 0;
+  for (const p of hwParts(h)) { total += p.to - p.from + 1; done += memIn({ n: p.n, from: p.from, to: p.to }); }
+  return { done, total, left: total - done, unit: "ayah" };
+}
+/* Counts ayat memorized today inside active homework, for the daily target. */
+function hwTrack(n, k, by = 1) {
+  const today = dayKey();
+  for (const h of hwActive()) if (h.type === "new" && n >= h.s1 && n <= h.s2 && !(n === h.s1 && k < h.a1) && !(n === h.s2 && k > h.a2)) {
+    h.log ||= {}; h.log[today] = (h.log[today] || 0) + by;
+  }
+}
+function hwCheck() {
+  const today = dayKey();
+  for (const h of hwActive()) if (hwProgress(h).left === 0) {
+    h.done = today; h.onTime = today <= h.due;
+    setTimeout(() => toast(`Homework done: ${hwLabel(h)}. Masha'Allah!`), 400);
+  }
+}
+const plural = (n, unit) => unit === "ayah" ? (n === 1 ? "1 ayah" : `${n} ayat`) : `${n} section${n === 1 ? "" : "s"}`;
+function hwDueText(h) {
+  const d = daysBetween(dayKey(), h.due);
+  if (d < 0) return { text: `Overdue by ${-d} day${d === -1 ? "" : "s"}`, cls: "over" };
+  if (d === 0) return { text: "Due today", cls: "soon" };
+  if (d === 1) return { text: "Due tomorrow", cls: "soon" };
+  const day = fromKey(h.due).toLocaleDateString(undefined, d < 7 ? { weekday: "long" } : { weekday: "short", day: "numeric", month: "short" });
+  return { text: `Due ${day} · ${d} days left`, cls: "" };
+}
+/* What to do today so the homework is finished before the due date. */
+function hwTarget(h) {
+  const p = hwProgress(h), d = daysBetween(dayKey(), h.due);
+  if (p.left === 0) return "All done";
+  if (d <= 0) return `${plural(p.left, p.unit)} left`;
+  if (h.type === "rev") { const per = Math.ceil(p.left / d); return `Revise ${plural(per, p.unit)} today to finish on time`; }
+  const addedToday = h.log?.[dayKey()] || 0, target = Math.ceil((p.left + addedToday) / d), more = target - addedToday;
+  return more > 0 ? (addedToday ? `${plural(more, "ayah")} more today to stay on track` : `Memorize ${plural(target, "ayah")} today to finish on time`) : `Today's target done ✓ · ${plural(p.left, "ayah")} left`;
+}
+/* Where tapping the homework opens the reader: the first part you haven't finished yet. */
+function hwNextSection(h) {
+  const secs = hwSections(h);
+  return (h.type === "rev" ? secs.find((x) => (ST.u[x.key]?.last || "") < h.created) : secs.find((x) => memIn(x) < x.len)) || secs[0];
+}
+function hwCard(h) {
+  const p = hwProgress(h), due = hwDueText(h), pct = Math.round((p.done / p.total) * 100);
+  const x = hwNextSection(h);
+  return `<div class="hw glass ${h.done ? "isdone" : due.cls}">
+    <button class="hw-main" data-open="${x.key}" data-range="${x.from}-${x.to}">
+      <div class="hw-top"><span class="tag">${h.type === "rev" ? "REVISE" : "MEMORIZE"}</span><span class="hw-due">${h.done ? "Done ✓" : esc(due.text)}</span></div>
+      <div class="hw-title">${esc(hwLabel(h))}</div>
+      <div class="hw-sub">${h.done ? "Masha'Allah, finished" : esc(hwTarget(h))}</div>
+      <div class="bar"><i style="width:${pct}%"></i></div>
+      <div class="hw-count">${p.done} of ${plural(p.total, p.unit)}</div>
+    </button>
+    <button class="hw-edit" data-hwedit="${h.id}" aria-label="Edit homework">${ICON.s(P_EDIT)}</button>
+  </div>`;
+}
+function hwSection() {
+  const today = dayKey();
+  const list = [...hwActive(), ...hwList().filter((h) => h.done === today)];
+  return `<h2>Homework <small><button class="linkbtn" data-hwadd>+ Add</button></small></h2>
+    ${list.length ? `<div class="hwlist">${list.map(hwCard).join("")}</div>`
+      : `<button class="empty glass hw-empty" data-hwadd><b>No homework right now</b>Got homework from your teacher? Add it with a due date and Hifz plans it for you.</button>`}`;
+}
+const WEEKDAYS = [1, 2, 3, 4, 5, 6, 0];
+function nextLessonDay() {
+  const days = ST.set.lessonDays || []; if (!days.length) return null;
+  for (let i = 1; i <= 7; i++) { const k = addDays(dayKey(), i); if (days.includes(fromKey(k).getDay())) return k; }
+  return null;
+}
+function hwSheet(id) {
+  const editing = id ? hwList().find((h) => h.id === id) : null;
+  const L = currentLesson() || sections(ST.set.juz)[0];
+  const firstGap = (x) => { const m = new Set(ST.s[x.n]?.mem || []); for (let k = x.from; k <= x.to; k++) if (!m.has(k)) return k; return x.from; };
+  const f = editing ? { ...editing } : { type: "new", s1: L.n, a1: firstGap(L), s2: L.n, a2: surah(L.n).count, due: nextLessonDay() || addDays(dayKey(), 7) };
+  const surahOpts = (sel) => META.surahs.map((s, i) => `<option value="${i + 1}" ${i + 1 === sel ? "selected" : ""}>${i + 1} · ${esc(s[1])}</option>`).join("");
+  const draw = () => {
+    const nl = nextLessonDay(), wk = addDays(dayKey(), 7), tm = addDays(dayKey(), 1);
+    const custom = f.due !== nl && f.due !== wk && f.due !== tm;
+    sheet(`<h3>${editing ? "Edit homework" : "New homework"}</h3>
+      <div class="seg" style="background:rgba(255,255,255,.06)">
+        <button data-hwtype="new" class="${f.type === "new" ? "on" : ""}">Memorize</button><button data-hwtype="rev" class="${f.type === "rev" ? "on" : ""}">Revise</button></div>
+      <div class="label">FROM</div>
+      <div class="hwrange"><select id="hwS1" aria-label="From surah">${surahOpts(f.s1)}</select><label>Ayah<input id="hwA1" type="number" inputmode="numeric" min="1" max="${surah(f.s1).count}" value="${f.a1}"></label></div>
+      <div class="label">TO</div>
+      <div class="hwrange"><select id="hwS2" aria-label="To surah">${surahOpts(f.s2)}</select><label>Ayah<input id="hwA2" type="number" inputmode="numeric" min="1" max="${surah(f.s2).count}" value="${f.a2}"></label></div>
+      <div class="label">DUE</div>
+      <div class="hwchips">
+        ${nl ? `<button class="hchip ${f.due === nl ? "on" : ""}" data-hwdue="${nl}">Next lesson · ${fromKey(nl).toLocaleDateString(undefined, { weekday: "short" })}</button>` : ""}
+        <button class="hchip ${f.due === tm ? "on" : ""}" data-hwdue="${tm}">Tomorrow</button>
+        <button class="hchip ${f.due === wk ? "on" : ""}" data-hwdue="${wk}">In a week</button>
+        <span class="hchip ${custom ? "on" : ""}">${custom ? fromKey(f.due).toLocaleDateString(undefined, { weekday: "short", day: "numeric", month: "short" }) : "Pick date"}<input type="date" id="hwDate" value="${f.due}" aria-label="Pick a due date"></span>
+      </div>
+      <div class="label">YOUR LESSON DAYS</div>
+      <div class="hwchips">${WEEKDAYS.map((d) => `<button class="hchip day ${(ST.set.lessonDays || []).includes(d) ? "on" : ""}" data-lday="${d}">${new Date(2024, 0, 7 + d).toLocaleDateString(undefined, { weekday: "short" })}</button>`).join("")}</div>
+      <p class="hwnote">Set your lesson days once and "Next lesson" picks the date for you.</p>
+      <div class="hwbtns">${editing ? `<button class="hbtn danger" id="hwDel">Delete</button>` : ""}<button class="hbtn primary" id="hwSave">${editing ? "Save" : "Add homework"}</button></div>`);
+    const read = () => { f.s1 = +$("#hwS1").value; f.s2 = +$("#hwS2").value; f.a1 = +$("#hwA1").value || 1; f.a2 = +$("#hwA2").value || 1; };
+    $("#hwS1").onchange = () => { read(); f.a1 = 1; if (f.s2 < f.s1) { f.s2 = f.s1; f.a2 = surah(f.s1).count; } draw(); };
+    $("#hwS2").onchange = () => { read(); f.a2 = surah(f.s2).count; draw(); };
+    $("#hwDate").onchange = (e) => { read(); if (e.target.value) f.due = e.target.value; draw(); };
+    $("#sheet").onclick = (e) => {
+      const t = e.target.closest("[data-hwtype]"), du = e.target.closest("[data-hwdue]"), ld = e.target.closest("[data-lday]");
+      if (t) { read(); f.type = t.dataset.hwtype; draw(); return; }
+      if (du) { read(); f.due = du.dataset.hwdue; draw(); return; }
+      if (ld) {
+        read(); const d = +ld.dataset.lday, s = new Set(ST.set.lessonDays || []); s.has(d) ? s.delete(d) : s.add(d);
+        ST.set.lessonDays = [...s]; store.set(KEY, ST); const nl2 = nextLessonDay(); if (!editing && nl2) f.due = nl2; draw(); return;
+      }
+      if (e.target.closest("#hwDel")) {
+        if (!confirm(`Delete homework "${hwLabel(editing)}"?`)) return;
+        ST.hw = hwList().filter((h) => h.id !== editing.id); save(); closeSheet(); render(); return;
+      }
+      if (e.target.closest("#hwSave")) {
+        read();
+        f.a1 = Math.min(Math.max(1, f.a1), surah(f.s1).count); f.a2 = Math.min(Math.max(1, f.a2), surah(f.s2).count);
+        if (f.s2 < f.s1 || (f.s2 === f.s1 && f.a2 < f.a1)) { toast("The end has to come after the start"); return; }
+        if (editing) Object.assign(editing, { type: f.type, s1: f.s1, a1: f.a1, s2: f.s2, a2: f.a2, due: f.due });
+        else hwList().push({ id: Date.now().toString(36), type: f.type, s1: f.s1, a1: f.a1, s2: f.s2, a2: f.a2, due: f.due, created: dayKey(), log: {}, done: null });
+        save(); closeSheet(); render();
+        toast(editing ? "Homework updated" : "Homework added");
+      }
+    };
+  };
+  draw();
+}
+
+/* Evening-before reminders through the lifeOS relay (only times + text are sent). */
+let hwSyncT;
+function hwScheduleSync() { clearTimeout(hwSyncT); hwSyncT = setTimeout(hwSync, 2500); }
+function hwSync() {
+  if (!ST.set.hwNotify || !window.LifePush) return;
+  const items = [];
+  for (const h of hwActive()) {
+    const p = hwProgress(h), at = fromKey(addDays(h.due, -1)); at.setHours(20, 0, 0, 0);
+    if (at > new Date()) items.push({ at: at.getTime(), title: "Homework due tomorrow", body: `${hwLabel(h)} · ${plural(p.left, p.unit)} left` });
+  }
+  LifePush.syncList("homework", items);
 }
 
 /* ---------- Quran text (one juz at a time, saved on the phone) ---------- */
@@ -554,6 +766,8 @@ function viewToday() {
     </div></section>
   <div class="week glass">${week}</div>
 
+  ${hwSection()}
+
   <h2>Today's lesson</h2>${lesson}
 
   <h2>Revision <small>${due.length ? due.length + " due" : ""}</small></h2>
@@ -609,8 +823,13 @@ function juzSheet() {
 
 /* ---------- Reader ---------- */
 let R = null; // { x, mode, shown:Set }
-async function openSection(key) {
-  const x = secByKey(key); if (!x) return;
+/* range "from-to" (optional) narrows the section, e.g. to just the ayat in a homework. */
+async function openSection(key, range) {
+  let x = secByKey(key); if (!x) return;
+  if (range) {
+    const [a, b] = range.split("-").map(Number), from = Math.max(x.from, a), to = Math.min(x.to, b);
+    if (from <= to && (from !== x.from || to !== x.to)) x = { ...x, from, to, len: to - from + 1, whole: false };
+  }
   stopAudio();
   R = { x, mode: "read", shown: new Set() };
   $("#reader").innerHTML = `<div class="page"><div class="loading"><div class="spin"></div>Loading…</div></div>`;
@@ -795,7 +1014,14 @@ function revSheet() {
   };
 }
 function settingsSheet() {
+  const past = hwList().filter((h) => h.done).sort((a, b) => b.done.localeCompare(a.done)).slice(0, 10);
   sheet(`<h3>Settings</h3>
+    <div class="label">HOMEWORK</div>
+    <div class="switchrow"><span>Reminders<small>the evening before homework is due (8 pm)</small></span>
+      <button class="switch ${ST.set.hwNotify ? "on" : ""}" id="hwNotifySw" role="switch" aria-checked="${!!ST.set.hwNotify}" aria-label="Homework reminders"></button></div>
+    ${past.length ? `<div class="list glass" style="margin-top:8px">${past.map((h) => `<div class="row" style="cursor:default"><div class="mid"><div class="t">${esc(hwLabel(h))}</div>
+      <div class="s">${h.type === "rev" ? "Revision" : "Memorized"} · ${fromKey(h.done).toLocaleDateString(undefined, { day: "numeric", month: "short" })}</div></div>
+      <span class="pill ${h.onTime ? "ok" : "due"}">${h.onTime ? "On time" : "Late"}</span></div>`).join("")}</div>` : ""}
     <div class="label">RECITER</div>
     <div class="opts">${RECITERS.map(([id, n]) => `<button class="opt ${ST.set.reciter === id ? "sel" : ""}" data-rec="${id}">${n}</button>`).join("")}</div>
     <div class="label">ORDER INSIDE A JUZ</div>
@@ -813,10 +1039,15 @@ function settingsSheet() {
   $("#sz").oninput = (e) => { ST.set.size = +e.target.value; document.documentElement.style.setProperty("--qsize", ST.set.size + "px"); $("#szp").style.fontSize = ST.set.size + "px"; save(); };
   $("#sheet").onclick = async (e) => {
     const rec = e.target.closest("[data-rec]"), ord = e.target.closest("[data-ord]"), act = e.target.closest("[data-act]");
+    if (e.target.closest("#hwNotifySw")) {
+      if (ST.set.hwNotify) { ST.set.hwNotify = false; save(); LifePush.syncList("homework", []); }
+      else if (await LifePush.enable()) { ST.set.hwNotify = true; save(); hwSync(); toast("Homework reminders on"); }
+      settingsSheet(); return;
+    }
     if (rec) { ST.set.reciter = rec.dataset.rec; save(); if (AU.on) stopAudio(); settingsSheet(); drawPlayer(); }
     if (ord) { ST.set.order = ord.dataset.ord; save(); settingsSheet(); render(); }
     if (act?.dataset.act === "copy") {
-      const txt = JSON.stringify({ app: "lifeos-hifz", v: 2, data: { v: 2, s: ST.s, u: ST.u, tricky: ST.tricky, log: ST.log, set: ST.set } });
+      const txt = JSON.stringify({ app: "lifeos-hifz", v: 2, data: { v: 2, s: ST.s, u: ST.u, tricky: ST.tricky, log: ST.log, set: ST.set, hw: ST.hw || [] } });
       try { await navigator.clipboard.writeText(txt); toast("Backup copied"); } catch { $("#restoreBox").hidden = false; $("#restoreText").value = txt; toast("Select the text below and copy it"); }
     }
     if (act?.dataset.act === "restore") { $("#restoreBox").hidden = false; $("#restoreText").value = ""; $("#restoreText").focus(); }
@@ -835,7 +1066,9 @@ function settingsSheet() {
 /* ---------- Events ---------- */
 document.addEventListener("click", (e) => {
   if (e.target.closest("#juzBtn")) return juzSheet();
-  const open = e.target.closest("[data-open]"); if (open && !e.target.closest("#reader")) return openSection(open.dataset.open);
+  if (e.target.closest("[data-hwadd]")) return hwSheet();
+  const hwe = e.target.closest("[data-hwedit]"); if (hwe) return hwSheet(hwe.dataset.hwedit);
+  const open = e.target.closest("[data-open]"); if (open && !e.target.closest("#reader")) return openSection(open.dataset.open, open.dataset.range);
   const tab = e.target.closest("[data-tab]"); if (tab) { TAB = tab.dataset.tab; render(); window.scrollTo({ top: 0 }); return; }
   const f = e.target.closest("[data-f]"); if (f) { FILTER = f.dataset.f; render(); return; }
 });
@@ -885,6 +1118,7 @@ document.documentElement.style.setProperty("--qsize", ST.set.size + "px");
 })();
 if ("serviceWorker" in navigator) navigator.serviceWorker.register("../../sw.js").catch(() => {});
 </script>
+<script src="../../shared/push.js"></script>
 <script src="../../shared/sheet.js"></script>
 </body>
 </html>

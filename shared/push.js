@@ -55,11 +55,16 @@
       return true;
     } catch { return false; }
   }
+  /* Replace a whole list of scheduled notifications of one kind (e.g. "homework"); empty list = none. */
+  async function syncList(kind, items) {
+    const push = get(KEY); if (!push?.id) return false;
+    try { return (await post("/" + kind, { id: push.id, sub: push.sub, items })).ok; } catch { return false; }
+  }
   /* Called when lifeOS opens: top up the schedule at most every 6 hours. */
   function topUp() {
     const set = get(PRAYER_KEY) || {};
     if (set.notify && Date.now() - (set.syncedAt || 0) > 6 * 3600 * 1000) syncPrayers();
   }
 
-  global.LifePush = { enable, syncPrayers, topUp };
+  global.LifePush = { enable, syncPrayers, syncList, topUp };
 })(window);

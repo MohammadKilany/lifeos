@@ -9,6 +9,7 @@
   POST /schedule  { id, sub, at, title, body }   → Focus: (re)schedule the timer notification
   POST /cancel    { id }                          → Focus: cancel it (paused, reset, or finished in the app)
   POST /prayers   { id, sub, items: [{ at, title, body }] }  → replace the upcoming prayer notifications
+  POST /homework  { id, sub, items: [{ at, title, body }] }  → replace the upcoming homework reminders
                                                                  (empty list = turn them off)
 */
 
@@ -32,13 +33,14 @@ export default {
     const url = new URL(request.url);
     const reply = (status, data) => new Response(JSON.stringify(data), { status, headers: { ...cors, "Content-Type": "application/json" } });
 
-    if (request.method !== "POST" || !["/schedule", "/cancel", "/prayers"].includes(url.pathname)) return reply(404, { error: "not found" });
+    if (request.method !== "POST" || !["/schedule", "/cancel", "/prayers", "/homework"].includes(url.pathname)) return reply(404, { error: "not found" });
     let body;
     try { body = await request.json(); } catch { return reply(400, { error: "bad json" }); }
     if (typeof body.id !== "string" || !/^[a-z0-9-]{8,64}$/i.test(body.id)) return reply(400, { error: "bad id" });
 
-    const kind = url.pathname === "/prayers" ? "prayers" : "focus";
-    const stub = env.TIMERS.get(env.TIMERS.idFromName(kind === "prayers" ? `p:${body.id}` : body.id));
+    const LISTS = { "/prayers": { prefix: "p", url: "./apps/prayer/" }, "/homework": { prefix: "h", url: "./apps/hifz/" } };
+    const list = LISTS[url.pathname], kind = list ? "list" : "focus";
+    const stub = env.TIMERS.get(env.TIMERS.idFromName(list ? `${list.prefix}:${body.id}` : body.id));
     if (url.pathname === "/cancel") { await stub.cancel(); return reply(200, { ok: true }); }
 
     const sub = body.sub;
@@ -53,7 +55,7 @@ export default {
       return reply(200, { ok: true });
     }
     if (!Array.isArray(body.items) || body.items.length > MAX_PRAYER_ITEMS) return reply(400, { error: "bad items" });
-    const items = body.items.filter((x) => typeof x.at === "number" && x.at > now && x.at < now + MAX_PRAYER_MS).map((x) => clean(x, "./apps/prayer/"));
+    const items = body.items.filter((x) => typeof x.at === "number" && x.at > now && x.at < now + MAX_PRAYER_MS).map((x) => clean(x, list.url));
     if (!items.length) await stub.cancel(); else await stub.schedule(sub, items);
     return reply(200, { ok: true, scheduled: items.length });
   },
