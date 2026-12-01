@@ -465,5 +465,6 @@ draw(); drawStats();
 if (T().running) { if (remaining() <= 0) finish(true); else { pushPending = !!ST.set.notify; loop(); keepAwake(true); } }
 if ("serviceWorker" in navigator) navigator.serviceWorker.register("../../sw.js").catch(() => {});
 </script>
+<script src="../../shared/sheet.js"></script>
 </body>
 </html>
