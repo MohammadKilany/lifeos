@@ -112,7 +112,7 @@
 <div class="sheet" id="sheet"></div>
 <div class="toast" id="toast"></div>
 
-<script src="../../shared/quran.js?v=1"></script>
+<script src="../../shared/quran.js?v=2"></script>
 <script>
 const $ = (s) => document.querySelector(s);
 const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
@@ -128,12 +128,12 @@ function render() {
   ST = Q.load();
   const s = Q.status(ST), C = 2 * Math.PI * 15.5, pct = Math.min(1, s.readToday / s.target);
   const doneToday = s.readToday >= s.target;
-  const finish = Q.fromKey(s.finish).toLocaleDateString(undefined, { day: "numeric", month: "short" });
+  const finish = Q.fromKey(s.finish).toLocaleDateString(undefined, { day: "numeric", month: "short", year: "numeric" });
   $("#main").innerHTML = `
     <div class="topbar"><a class="back" href="../../" aria-label="Back to lifeOS">${svg(BACK, 2.2)}lifeOS</a>
-      <button class="iconbtn" id="goalBtn" aria-label="Khatm goal">${svg(SLIDERS, 1.9)}</button></div>
+      <button class="iconbtn" id="goalBtn" aria-label="Pages a day">${svg(SLIDERS, 1.9)}</button></div>
     <h1>Quran</h1>
-    <div class="sub">Khatm ${ST.khatms + 1}${ST.khatms ? ` · ${ST.khatms} completed` : ""} · goal ${ST.goal} days</div>
+    <div class="sub">Khatm ${ST.khatms + 1}${ST.khatms ? ` · ${ST.khatms} completed` : ""} · ${s.target} page${s.target === 1 ? "" : "s"} a day</div>
 
     <section class="today glass">
       <div class="trow">
@@ -143,7 +143,7 @@ function render() {
           <div class="lbl"><div><b>${s.readToday}</b><span>of ${s.target}</span></div></div></div>
         <div class="tinfo"><div class="cap">Today</div>
           <div class="big">${doneToday ? "Today's reading done ✓" : `${s.target - s.readToday} page${s.target - s.readToday === 1 ? "" : "s"} to go`}</div>
-          <div class="s">${s.behind ? "Past your goal date: the rest is spread over today." : `To finish by ${finish}`}</div></div>
+          <div class="s">At this pace you finish the khatm on ${finish}</div></div>
       </div>
       <button class="btn primary" id="readBtn">Continue reading<small>Page ${ST.page} · Juz ${juzOf(ST.page)}</small></button>
     </section>
@@ -222,14 +222,15 @@ function sheet(html) { $("#sheet").innerHTML = '<div class="grab"></div>' + html
 function closeSheet() { $("#sheet").classList.remove("open"); $("#scrim").classList.remove("open"); }
 $("#scrim").onclick = closeSheet;
 function goalSheet() {
-  sheet(`<h3>Khatm goal</h3><p>Finish the whole Quran in:</p>
-    <div class="chips">${[7, 14, 30, 60].map((d) => `<button class="chip ${ST.goal === d ? "on" : ""}" data-goal="${d}">${d} days</button>`).join("")}</div>
-    <p>Your daily target adjusts automatically from where you are now.</p>
+  const cur = Q.status(ST).target;
+  sheet(`<h3>Pages a day</h3><p>How many pages do you want to read each day?</p>
+    <div class="chips">${[1, 2, 3, 4, 5].map((d) => `<button class="chip ${cur === d ? "on" : ""}" data-goal="${d}">${d} page${d === 1 ? "" : "s"}</button>`).join("")}</div>
+    <p>A whole khatm is 604 pages: about ${Math.round(604 / cur)} days at ${cur} page${cur === 1 ? "" : "s"} a day.</p>
     <div class="label">Start over</div>
     <button class="chip" id="restart" style="align-self:flex-start">Start a new khatm from page 1</button>`);
   $("#sheet").onclick = (e) => {
     const g = e.target.closest("[data-goal]");
-    if (g) { ST.goal = +g.dataset.goal; ST.start = Q.dayKey(); Q.save(ST); closeSheet(); render(); toast(`Goal: ${ST.goal} days`); }
+    if (g) { ST.perDay = +g.dataset.goal; Q.save(ST); closeSheet(); render(); toast(`${ST.perDay} page${ST.perDay === 1 ? "" : "s"} a day`); }
     if (e.target.closest("#restart") && confirm("Start a new khatm from page 1? Your completed khatms and streak stay.")) { ST.page = 1; ST.start = Q.dayKey(); Q.save(ST); closeSheet(); render(); }
   };
 }

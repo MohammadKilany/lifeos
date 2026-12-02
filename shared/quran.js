@@ -2,7 +2,7 @@
   Quran reading tracker: state and daily target, shared by the Quran app and the lifeOS home screen.
   Progress is measured in pages of the standard 604-page Madani mushaf.
   State (localStorage "quran.v1"): { page: next page to read, start: day the current khatm started,
-  goal: days to finish a khatm, khatms: completed count, log: { day: pages read } }
+  perDay: pages to read each day (1–5), khatms: completed count, log: { day: pages read } }
 */
 (function (global) {
   const KEY = "quran.v1", PAGES = 604;
@@ -13,21 +13,20 @@
 
   function load() {
     let st; try { st = JSON.parse(localStorage.getItem(KEY)); } catch {}
-    return Object.assign({ page: 1, start: dayKey(), goal: 30, khatms: 0, log: {} }, st || {});
+    return Object.assign({ page: 1, start: dayKey(), perDay: 1, khatms: 0, log: {} }, st || {});
   }
   function save(st) { try { localStorage.setItem(KEY, JSON.stringify(st)); } catch {} }
 
-  /* Pages to read today so the khatm finishes on time (spreads what's left over the days left). */
+  /* Today's target is your chosen pages a day; the finish date follows from that pace. */
   function status(st = load()) {
     const today = dayKey(), done = st.page - 1, left = PAGES - done;
     const readToday = st.log[today] || 0;
-    const daysLeft = Math.max(1, st.goal - daysBetween(st.start, today)); // includes today
-    const target = Math.max(1, Math.ceil((left + readToday) / daysLeft));
+    const target = Math.min(5, Math.max(1, st.perDay || 1));
     let streak = 0, k = (st.log[today] || 0) > 0 ? today : addDays(today, -1);
     while ((st.log[k] || 0) > 0) { streak++; k = addDays(k, -1); }
-    const finish = addDays(st.start, st.goal - 1);
-    const behind = daysBetween(st.start, today) >= st.goal;
-    return { done, left, readToday, target, daysLeft, streak, finish, behind, pct: done / PAGES };
+    const daysNeeded = Math.ceil(left / target); // counting today if today's pages aren't done yet
+    const finish = addDays(today, readToday >= target ? daysNeeded : daysNeeded - 1);
+    return { done, left, readToday, target, streak, finish, pct: done / PAGES };
   }
   /* Count pages read now (moving forward from the bookmark). Returns true when a khatm was completed. */
   function readTo(st, nextPage) {
