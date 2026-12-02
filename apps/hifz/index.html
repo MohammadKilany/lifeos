@@ -886,16 +886,17 @@ function juzSheet() {
 /* ---------- Reader ---------- */
 let R = null; // { x, mode, shown:Set }
 /* range "from-to" (optional) narrows the section, e.g. to just the ayat in a homework. */
-async function openSection(key, range, replace = false) {
+async function openSection(key, range, replace = false, free = false) {
   let x = secByKey(key); if (!x) return;
   if (range) {
     const [a, b] = range.split("-").map(Number), from = Math.max(x.from, a), to = Math.min(x.to, b);
     if (from <= to && (from !== x.from || to !== x.to)) x = { ...x, from, to, len: to - from + 1, whole: false };
   }
   stopAudio();
-  // Memorized sections are for revision: open straight in Test (words hidden), with no mode switch.
+  // Memorized sections open straight in Test (words hidden). From the Revision tab there's no mode switch;
+  // from the Surahs tab ("free") you can still switch between Read, First word and Test.
   const revising = status(x) === "done";
-  R = { x, mode: revising ? "test" : "read", shown: new Set(), revising };
+  R = { x, mode: revising ? "test" : "read", shown: new Set(), revising, free };
   $("#reader").innerHTML = `<div class="page"><div class="loading"><div class="spin"></div>Loading…</div></div>`;
   $("#reader").scrollTop = 0;
   requestAnimationFrame(() => $("#reader").classList.add("open"));
@@ -945,7 +946,7 @@ function drawReader() {
     </div>
     <div class="rhead"><div class="ar">${esc(x.ar)}</div>
       <div class="s">${esc(x.en)} · ${esc(x.tr)}<br>Juz ${x.j} · ${x.whole ? `${x.len} ayat` : `Ayat ${x.from}–${x.to}`} · ${memIn(x)}/${x.len} memorized</div></div>
-    ${R.revising ? "" : `<div class="seg glass">
+    ${R.revising && !R.free ? "" : `<div class="seg glass">
       ${[["read", "Read"], ["first", "First word"], ["test", "Test"]].map(([k, l]) => `<button data-m="${k}" class="${R.mode === k ? "on" : ""}">${l}</button>`).join("")}
     </div>`}
     ${showBasmala ? `<div class="basmala ar">بِسْمِ ٱللَّهِ ٱلرَّحْمَٰنِ ٱلرَّحِيمِ</div>` : `<div style="height:var(--s5)"></div>`}
@@ -1310,7 +1311,7 @@ document.addEventListener("click", (e) => {
   if (e.target.closest("#juzBtn")) return juzSheet();
   if (e.target.closest("[data-hwadd]")) return hwSheet();
   const hwe = e.target.closest("[data-hwedit]"); if (hwe) return hwSheet(hwe.dataset.hwedit);
-  const open = e.target.closest("[data-open]"); if (open && !e.target.closest("#reader")) return openSection(open.dataset.open, open.dataset.range);
+  const open = e.target.closest("[data-open]"); if (open && !e.target.closest("#reader")) return openSection(open.dataset.open, open.dataset.range, false, TAB === "surahs");
   const tab = e.target.closest("[data-tab]"); if (tab) { TAB = tab.dataset.tab; history.replaceState(history.state, "", "#" + TAB); render(); window.scrollTo({ top: 0 }); return; }
   const f = e.target.closest("[data-f]"); if (f) { FILTER = f.dataset.f; render(); return; }
 });
