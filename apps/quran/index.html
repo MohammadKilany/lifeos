@@ -58,7 +58,6 @@
   .mk { font-family: -apple-system, system-ui; font-size: .55em; color: var(--muted); border: 1.5px solid rgba(255,255,255,.22); border-radius: 50%; display: inline-grid; place-items: center; min-width: 1.6em; height: 1.6em; line-height: 1; margin: 0 .2em; vertical-align: .2em; padding: 0 .15em; }
   .rnav { position: fixed; left: 12px; right: 12px; bottom: calc(env(safe-area-inset-bottom) + 12px); z-index: 11; max-width: 536px; margin: 0 auto; display: flex; gap: var(--s2); padding: var(--s2); border-radius: 22px; background: rgba(30,30,34,.82); -webkit-backdrop-filter: blur(20px); backdrop-filter: blur(20px); }
   .rnav button { height: 50px; border-radius: 15px; font-size: 15px; font-weight: 600; background: rgba(255,255,255,.08); padding: 0 var(--s4); }
-  .rnav .next { flex: 1; background: linear-gradient(145deg, var(--accent-1), var(--accent-2)); }
   .loading { text-align: center; padding: 70px 20px; color: var(--muted); }
   .spin { width: 26px; height: 26px; border-radius: 50%; border: 3px solid rgba(255,255,255,.1); border-top-color: var(--accent); margin: 0 auto 12px; animation: sp .8s linear infinite; }
   @keyframes sp { to { transform: rotate(360deg); } }
@@ -119,11 +118,10 @@
   .row .s { font-size: 13px; color: var(--muted); margin-top: 1px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   .row .ar { font-size: 22px; line-height: 1.5; flex: none; }
   .empty { text-align: center; color: var(--muted); font-size: 14px; padding: var(--s6) var(--s4); }
-  .rnav .pg { flex: 0 0 auto; min-width: 84px; font-variant-numeric: tabular-nums; }
-  .rnav .nb { flex: 1; padding: 0 6px; }
+  .rnav .pg { flex: 1; font-variant-numeric: tabular-nums; }
+  .rnav .pg span { color: var(--muted); font-weight: 500; }
   .rnav .play { flex: none; width: 50px; padding: 0; display: grid; place-items: center; background: linear-gradient(145deg, var(--accent-1), var(--accent-2)); }
   .rnav .play svg { width: 22px; height: 22px; fill: #fff; stroke: none; }
-  .rnav .next { flex: 1; background: rgba(255,255,255,.08); }
   .ay { border-radius: 8px; transition: background .2s; -webkit-box-decoration-break: clone; box-decoration-break: clone; }
   .ay.playing { background: rgba(139,131,240,.18); }
   .mk { cursor: pointer; }
@@ -132,7 +130,6 @@
   .ropt { display: flex; align-items: center; justify-content: space-between; padding: 14px var(--s4); border-radius: 16px; background: rgba(255,255,255,.05); font-size: 16px; font-weight: 500; text-align: left; }
   .ropt.on { background: var(--soft); color: var(--accent); }
   .ropt .ck { width: 20px; height: 20px; stroke: var(--accent); }
-  .rnav button:disabled { opacity: .35; }
   .pgin { width: 100%; height: 50px; border-radius: 14px; border: 1px solid var(--line); background: rgba(255,255,255,.06); padding: 0 var(--s4); font-size: 18px; outline: none; -webkit-user-select: text; user-select: text; }
   .sheet .btn { height: 50px; border-radius: 14px; font-size: 16px; font-weight: 600; width: 100%; background: linear-gradient(145deg, var(--accent-1), var(--accent-2)); }
 </style>
@@ -260,7 +257,9 @@ async function openPage(n, keepScroll = false, autoplay = false) {
         <button class="iconbtn ${colors ? "tjon" : ""}" id="rTajweed" aria-label="Tajweed colors and legend">${svg(INFO)}</button></div></div>
       <div class="rmeta"><b>Page ${RP}</b> · Juz ${first.juz} · ${esc(first.surah.englishName)}</div>
       <div class="mushaf ar">${html}</div></div>
-      <div class="rnav"><button class="play" id="pPlay" aria-label="Play recitation">${PLAY}</button><button class="nb" id="pPrev" ${RP <= 1 ? "disabled" : ""}>Previous</button><button class="pg" id="pGo" aria-label="Go to page">${RP} / ${PAGES}</button><button class="nb next" id="pNext" ${RP >= PAGES ? "disabled" : ""}>Next</button></div>`;
+      <div class="rnav"><button class="play" id="pPlay" aria-label="Play recitation">${PLAY}</button><button class="pg" id="pGo" aria-label="Go to page">Page ${RP} <span>of ${PAGES}</span></button></div>`;
+    // Pages turn by swiping; say so once.
+    if (!ST.swipeHint) { ST.swipeHint = 1; save(); toast("Swipe to turn the page"); }
     if (autoplay) playFrom(0); else drawPlay();
     // Save the next page ahead of time so turning the page is instant
     if (RP < PAGES) { fetchPage(RP + 1).catch(() => {}); if (colors) fetchPage(RP + 1, "quran-tajweed").catch(() => {}); }
@@ -323,7 +322,7 @@ function sheet(html) { $("#sheet").innerHTML = '<div class="grab"></div>' + html
 function closeSheet() { $("#sheet").classList.remove("open"); $("#scrim").classList.remove("open"); }
 $("#scrim").onclick = closeSheet;
 function goSheet() {
-  sheet(`<h3>Go to page</h3><p>Pick any page from 1 to ${PAGES}.</p>
+  sheet(`<h3>Go to page</h3><p>Pick any page from 1 to ${PAGES}. To turn pages, swipe right for the next page and left for the previous one.</p>
     <input class="pgin" id="pgIn" type="number" inputmode="numeric" min="1" max="${PAGES}" placeholder="Page (now ${RP})">
     <button class="btn" id="pgGo">Open page</button>`);
   $("#sheet").onclick = (e) => {
@@ -358,8 +357,6 @@ document.addEventListener("click", (e) => {
   if (e.target.closest("#rReciter")) return reciterSheet();
   if (e.target.closest("#pPlay")) return togglePlay();
   const mk = e.target.closest(".mk[data-i]"); if (mk) return playFrom(+mk.dataset.i);
-  if (e.target.closest("#pNext")) return openPage(RP + 1);
-  if (e.target.closest("#pPrev")) return openPage(RP - 1);
   if (e.target.closest("#pGo")) return goSheet();
 });
 document.addEventListener("input", (e) => { if (e.target.id === "q") { QUERY = e.target.value; render(); } });
