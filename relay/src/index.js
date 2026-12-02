@@ -17,7 +17,7 @@
 
 import { DurableObject } from "cloudflare:workers";
 
-const ALLOWED_ORIGINS = ["https://mohammadkilany.github.io", "http://localhost:8765"];
+const ALLOWED_ORIGINS = ["https://mohammadkilany.github.io", "http://localhost:8765", "http://localhost:8766"];
 const MAX_TIMER_MS = 4 * 60 * 60 * 1000;          // Focus timers longer than 4 hours are refused
 const MAX_PRAYER_MS = 20 * 24 * 60 * 60 * 1000;   // prayer notifications up to 20 days ahead
 const MAX_PRAYER_ITEMS = 120;

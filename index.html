@@ -278,7 +278,8 @@
     const sum = store.get("hifz.summary"), st = store.get("hifz.v1") || {};
     if (!sum || !sum.juzTotal) return null;
     const k = dayKey();
-    const due = Object.values(st.u || {}).filter((u) => u && u.at && (!u.due || u.due <= k)).length;
+    // Due today comes from Hifz's revision plan (saved in the summary); only valid for the day it was saved.
+    const due = sum.day === k ? (sum.due || 0) : null; // null = Hifz not opened yet today
     const log = st.log || {}, active = (k) => log[k] && (log[k].n + log[k].r) > 0;
     const back = (k) => { const [y, m, dd] = k.split("-").map(Number); return dayKey(new Date(y, m - 1, dd - 1)); };
     let streak = 0, cur = active(k) ? k : back(k);
@@ -329,7 +330,7 @@
       return n < 0 ? "overdue" : n === 0 ? "due today" : n === 1 ? "due tomorrow" : `${n} days left`; };
     const sub = !HIFZ ? "Memorize the Quran"
       : HIFZ.hw ? `Homework · ${hwDue(HIFZ.hw.due)}`
-      : `Juz ${HIFZ.juz} · ` + (HIFZ.due ? `${HIFZ.due} to revise today` : HIFZ.mem ? "revision done" : "ready to start");
+      : `Juz ${HIFZ.juz} · ` + (HIFZ.due === null ? "today's revision is ready" : HIFZ.due ? `${HIFZ.due} to revise today` : HIFZ.mem ? "revision done" : "ready to start");
     let html = `<a class="feature glass press rise" style="--i:4" href="apps/hifz/">
       <div class="f-top">${chip("book", ["#8B83F0", "#5B4FC9"])}
         <div class="meta"><div class="f-title">Hifz</div><div class="f-sub">${sub}</div></div>
@@ -340,7 +341,7 @@
       </div>
       <div class="stats">
         <div class="stat"><b>${HIFZ ? HIFZ.mem : 0}</b><span>Ayat</span></div>
-        <div class="stat"><b>${HIFZ ? HIFZ.due : 0}</b><span>Due today</span></div>
+        <div class="stat"><b>${HIFZ ? (HIFZ.due ?? "–") : 0}</b><span>Due today</span></div>
         <div class="stat ${HIFZ?.streak ? "hot" : ""}"><b>${HIFZ ? HIFZ.streak : 0}</b><span>Day streak</span></div>
       </div></a>`;
     // To-dos: a small preview of the most important open to-dos
