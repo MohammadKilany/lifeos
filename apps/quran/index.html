@@ -72,11 +72,12 @@
   .reader .page { padding-bottom: calc(env(safe-area-inset-bottom) + 110px); }
   .rmeta { text-align: center; font-size: 13px; color: var(--muted); margin-bottom: var(--s4); }
   .rmeta b { color: var(--text); font-weight: 600; }
-  .shead { text-align: center; margin: var(--s6) 0 var(--s5); }
-  .shead .name { font-size: 40px; line-height: 1.9; }
-  .shead .s { font-size: 13px; color: var(--muted); line-height: 1.5; margin-top: var(--s1); }
+  .shead { text-align: center; margin: var(--s6) 0 var(--s3); }
+  .mushaf:empty + .shead { margin-top: var(--s2); } /* first title on the page sits closer to the page line */
+  .shead .name { font-size: 40px; line-height: 1.6; }
+  .shead .s { font-size: 13px; color: var(--muted); line-height: 1.5; margin-top: var(--s4); }
   .shead .bism { font-size: 24px; line-height: 2; color: var(--accent); margin-top: var(--s4); }
-  .mushaf { font-size: 26px; line-height: 2.3; text-align: justify; text-align-last: center; }
+  .mushaf { font-size: 26px; line-height: 2; text-align: justify; text-align-last: center; }
   .mk { font-family: -apple-system, system-ui; font-size: .55em; color: var(--muted); border: 1.5px solid rgba(255,255,255,.22); border-radius: 50%; display: inline-grid; place-items: center; min-width: 1.6em; height: 1.6em; margin: 0 .2em; vertical-align: .2em; padding: 0 .15em; }
   .rnav { position: fixed; left: 12px; right: 12px; bottom: calc(env(safe-area-inset-bottom) + 12px); z-index: 11; max-width: 536px; margin: 0 auto; display: flex; gap: var(--s2); padding: var(--s2); border-radius: 22px; background: rgba(36,36,40,.85); }
   .rnav button { height: 50px; border-radius: 15px; font-size: 15px; font-weight: 600; background: rgba(255,255,255,.08); padding: 0 var(--s4); }
