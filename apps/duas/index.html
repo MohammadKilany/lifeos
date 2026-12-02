@@ -59,6 +59,9 @@
   .dua .tl { font-size: 14px; color: var(--muted); font-style: italic; line-height: 1.5; }
   .dua .en { font-size: 15px; line-height: 1.55; }
   .dua .foot { display: flex; align-items: center; gap: var(--s2); border-top: 1px solid var(--line); padding-top: var(--s3); }
+  .dua .en[hidden] { display: none; }
+  .trbtn { font-size: 12px; font-weight: 600; color: var(--muted); background: rgba(255,255,255,.07); padding: 6px 10px; border-radius: 8px; }
+  .trbtn.on { color: var(--accent); background: var(--soft); }
   .badge { font-size: 12px; font-weight: 600; color: var(--accent); background: var(--soft); padding: 5px 9px; border-radius: 8px; }
   .spacer { flex: 1; }
   .ib { width: 38px; height: 38px; border-radius: 50%; display: grid; place-items: center; background: rgba(255,255,255,.06); }
@@ -84,7 +87,7 @@
 <div class="page" id="page"></div>
 <div class="toast" id="toast"></div>
 
-<script src="../../shared/duas.js"></script>
+<script src="../../shared/duas.js?v=3"></script>
 <script>
 const $ = (s) => document.querySelector(s);
 const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
@@ -108,8 +111,8 @@ function card(d, showTopic) {
     ${showTopic ? `<a class="topic" href="#topic=${d.topic}">${esc(d.topicTitle)}</a>` : ""}
     <div class="ar">${esc(d.ar)}</div>
     ${translitOn() && d.translit ? `<div class="tl">${esc(d.translit)}</div>` : ""}
-    <div class="en">${esc(d.en)}</div>
-    <div class="foot">${d.repeat > 1 ? `<span class="badge">Repeat ${d.repeat}×</span>` : ""}<span class="spacer"></span>
+    <div class="en" hidden>${esc(d.en)}</div>
+    <div class="foot"><button class="trbtn" data-tr aria-pressed="false">Translation</button>${d.repeat > 1 ? `<span class="badge">Repeat ${d.repeat}×</span>` : ""}<span class="spacer"></span>
       ${d.audio ? `<button class="ib" data-play="${d.id}" aria-label="Listen">${svg(I.play)}</button>` : ""}
       <button class="ib ${D.isSaved(d.id) ? "on" : ""}" data-save="${d.id}" aria-label="${D.isSaved(d.id) ? "Remove from saved" : "Save"}">${svg(I.save)}</button></div>
   </article>`;
@@ -169,6 +172,8 @@ audio.onended = stopAudio;
 /* ---------- Taps ---------- */
 document.addEventListener("click", (e) => {
   const tab = e.target.closest("[data-tab]"); if (tab) { location.hash = tab.dataset.tab; return; }
+  const tr = e.target.closest("[data-tr]");
+  if (tr) { const en = tr.closest(".dua").querySelector(".en"); en.hidden = !en.hidden; tr.classList.toggle("on", !en.hidden); tr.setAttribute("aria-pressed", String(!en.hidden)); return; }
   if (e.target.closest("#translit")) { try { localStorage.setItem("duas.translit", translitOn() ? "0" : "1"); } catch {} route(); return; }
   const s = e.target.closest("[data-save]");
   if (s) {

@@ -95,6 +95,10 @@
   /* Du'a of the day (uses the same card look) */
   .duacard { gap: var(--s3); cursor: pointer; }
   .eyebrow { align-items: center; }
+  .dbtns { display: flex; align-items: center; gap: var(--s2); }
+  .dtr { font-size: 11px; font-weight: 700; letter-spacing: .3px; text-transform: none; color: var(--muted); background: rgba(255,255,255,.07); padding: 5px 9px; border-radius: 8px; }
+  .dtr.on { color: var(--accent); background: rgba(139,131,240,.18); }
+  .dua-en[hidden] { display: none; }
   .dsave { width: 34px; height: 34px; margin: -8px -8px -8px 0; border-radius: 50%; display: grid; place-items: center; }
   .dsave svg { width: 19px; height: 19px; stroke: var(--muted); fill: none; }
   .dsave.on svg { stroke: #FFC857; fill: #FFC857; }
@@ -255,9 +259,9 @@
   </section>
 
   <div class="ayah glass press rise duacard" style="--i:2" id="duaCard" role="link" tabindex="0" hidden>
-    <div class="eyebrow"><span>Du'a of the day</span><button class="dsave" id="duaSave" aria-label="Save this du'a"><svg viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 3.5h12v17l-6-4-6 4z"/></svg></button></div>
+    <div class="eyebrow"><span>Du'a of the day</span><span class="dbtns"><button class="dtr" id="duaTr" aria-pressed="false">Translation</button><button class="dsave" id="duaSave" aria-label="Save this du'a"><svg viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 3.5h12v17l-6-4-6 4z"/></svg></button></span></div>
     <p class="dua-ar" id="duaAr"></p>
-    <p class="dua-en" id="duaEn"></p>
+    <p class="dua-en" id="duaEn" hidden></p>
     <div class="dua-topic" id="duaTopic"></div>
   </div>
 
@@ -275,7 +279,7 @@
 
 <script src="shared/praytimes.js"></script>
 <script src="shared/push.js"></script>
-<script src="shared/duas.js"></script>
+<script src="shared/duas.js?v=3"></script>
 <script>
   const $ = (s) => document.querySelector(s);
   const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
@@ -456,6 +460,11 @@
     e.stopPropagation(); if (!DUA) return;
     const now = LifeDuas.toggleSave(DUA); drawDuaSave(); renderApps();
     toast(now ? "Saved to Du'as" : "Removed from saved");
+  });
+  $("#duaTr").addEventListener("click", (e) => {
+    e.stopPropagation();
+    const show = $("#duaEn").hidden; $("#duaEn").hidden = !show;
+    $("#duaTr").classList.toggle("on", show); $("#duaTr").setAttribute("aria-pressed", String(show));
   });
   $("#duaCard").addEventListener("click", () => { if (DUA) location.href = `apps/duas/#topic=${DUA.topic}`; });
 
