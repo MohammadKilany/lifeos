@@ -373,19 +373,19 @@
       </div>
       ${T.next.length ? `<div class="tlist">${T.next.map((t) => `<div class="titem"><i></i><span>${esc(t.title)}</span>${t.star ? '<b class="tstar">★</b>' : ""}${todoWhen(t.due)}</div>`).join("")}${T.open > T.next.length ? `<div class="tmore">+ ${T.open - T.next.length} more</div>` : ""}</div>` : ""}
     </a>`;
+    // Du'as: Hisnul Muslim collection + your saved du'as
+    const savedN = LifeDuas.saved().length;
+    html += `<a class="widecard glass press rise" style="--i:6" href="apps/duas/">
+      ${chip("hands", ["#6F9BFF", "#5B4FC9"])}<div class="meta"><div class="m-name">Du'as</div><div class="m-sub">${savedN ? `${savedN} saved · Hisnul Muslim` : "Hisnul Muslim collection"}</div></div>
+      <svg class="wchev" viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 5l7 7-7 7"/></svg></a>`;
     // Three small apps side by side: Focus, Prayer, Qibla
     const mini = (href, icon, colors, name, id, i) => `<a class="mini glass press rise" style="--i:${i}" href="${href}">
       ${chip(icon, colors)}<div><div class="m-name">${name}</div><div class="m-sub" id="${id}">&nbsp;</div></div></a>`;
     html += `<div class="minis">
-      ${mini("apps/focus/", "timer", ["#8B83F0", "#2B4FB8"], "Focus", "focusSub", 6)}
-      ${mini("apps/prayer/", "moon", ["#6F9BFF", "#2B4FB8"], "Prayer", "prayerSub", 7)}
-      ${mini("apps/qibla/", "compass", ["#A79BF7", "#5B4FC9"], "Qibla", "qiblaSub", 8)}
+      ${mini("apps/focus/", "timer", ["#8B83F0", "#2B4FB8"], "Focus", "focusSub", 7)}
+      ${mini("apps/prayer/", "moon", ["#6F9BFF", "#2B4FB8"], "Prayer", "prayerSub", 8)}
+      ${mini("apps/qibla/", "compass", ["#A79BF7", "#5B4FC9"], "Qibla", "qiblaSub", 9)}
     </div>`;
-    // Du'as: Hisnul Muslim collection + your saved du'as
-    const savedN = LifeDuas.saved().length;
-    html += `<a class="widecard glass press rise" style="--i:9" href="apps/duas/">
-      ${chip("hands", ["#6F9BFF", "#5B4FC9"])}<div class="meta"><div class="m-name">Du'as</div><div class="m-sub">${savedN ? `${savedN} saved · Hisnul Muslim` : "Hisnul Muslim collection"}</div></div>
-      <svg class="wchev" viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 5l7 7-7 7"/></svg></a>`;
     APPS.forEach((app, i) => {
       const ready = app.status === "ready";
       html += `<${ready ? "a" : "button"} class="tile glass press rise ${ready ? "" : "soon"}" style="--i:${7 + i}" ${ready ? `href="${app.href}"` : `data-soon="${esc(app.name)}"`}>
