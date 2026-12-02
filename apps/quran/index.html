@@ -73,7 +73,8 @@
   .rmeta { text-align: center; font-size: 13px; color: var(--muted); margin-bottom: var(--s4); }
   .rmeta b { color: var(--text); font-weight: 600; }
   .shead { text-align: center; margin: var(--s5) 0 var(--s3); }
-  .shead .name { font-size: 30px; line-height: 1.8; border: 1px solid rgba(139,131,240,.3); border-radius: 14px; padding: 0 var(--s5); display: inline-block; background: rgba(139,131,240,.08); }
+  .shead .name { font-size: 40px; line-height: 1.9; }
+  .shead .s { font-size: 13px; color: var(--muted); line-height: 1.4; }
   .shead .bism { font-size: 24px; line-height: 2; color: var(--accent); margin-top: var(--s2); }
   .mushaf { font-size: 26px; line-height: 2.3; text-align: justify; text-align-last: center; }
   .mk { font-family: -apple-system, system-ui; font-size: .55em; color: var(--muted); border: 1.5px solid rgba(255,255,255,.22); border-radius: 50%; display: inline-grid; place-items: center; min-width: 1.6em; height: 1.6em; margin: 0 .2em; vertical-align: .2em; padding: 0 .15em; }
@@ -166,6 +167,8 @@ const juzOf = (p) => { let j = 1; JUZ_START.forEach((s, i) => { if (p >= s) j = 
 function weekPages() { let t = 0; for (let i = 0; i < 7; i++) t += ST.log[Q.addDays(Q.dayKey(), -i)] || 0; return t; }
 
 /* ---------- Reader: one page at a time ---------- */
+// "سُورَةُ ٱلنَّاسِ" → "ٱلنَّاسِ", matching the surah titles in Hifz
+const surahAr = (name) => { const w = name.split(" "); return w.length > 1 && bare(w[0]) === "سورة" ? w.slice(1).join(" ") : name; };
 let RP = null, shownAt = 0;
 async function fetchPage(n) {
   const url = `https://api.alquran.cloud/v1/page/${n}/quran-uthmani`;
@@ -190,7 +193,7 @@ async function openPage(n) {
         const w = text.split(" ");
         let bism = false;
         if (a.surah.number !== 1 && a.surah.number !== 9 && w.length > 4 && w.slice(0, 4).map(bare).join(" ") === "بسم ٱلله ٱلرحمن ٱلرحيم") { text = w.slice(4).join(" "); bism = true; }
-        html += `</div><div class="shead"><div class="name ar">${esc(a.surah.name)}</div>${bism ? `<div class="bism ar">بِسْمِ ٱللَّهِ ٱلرَّحْمَٰنِ ٱلرَّحِيمِ</div>` : ""}</div><div class="mushaf ar">`;
+        html += `</div><div class="shead"><div class="name ar">${esc(surahAr(a.surah.name))}</div><div class="s">${esc(a.surah.englishName)} · ${esc(a.surah.englishNameTranslation)}<br>Juz ${a.juz} · ${a.surah.numberOfAyahs} ayat</div>${bism ? `<div class="bism ar">بِسْمِ ٱللَّهِ ٱلرَّحْمَٰنِ ٱلرَّحِيمِ</div>` : ""}</div><div class="mushaf ar">`;
       }
       html += `${esc(text)} <span class="mk">${arNum(a.numberInSurah)}</span> `;
     }
