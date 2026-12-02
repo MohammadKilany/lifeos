@@ -68,7 +68,9 @@
      from the Uthmani text, and only the colors are taken from the tajweed edition: the two are lined up character
      by character (longest common subsequence) and each Uthmani character gets the color of the one it matches.
      Returns words in the same form as words(). */
-  const KEYMAP = { "\u0672": "\u0670", "\u06DF": "\u0652" }; // same mark, different code in the two texts
+  // Same letter or mark, written with a different character in the two texts:
+  // ٲ→ dagger alif, small rounded zero → sukun, dotless ٮ → alif maqsura ى, small high yaa ۧ → small yaa ۦ
+  const KEYMAP = { "\u0672": "\u0670", "\u06DF": "\u0652", "\u066E": "\u0649", "\u06E7": "\u06E6" };
   const isMark = (ch) => /[\u064B-\u065F\u0670\u06D6-\u06ED]/.test(ch);
   function colorize(uth, tjText) {
     const U = [...uth.replace(/^\uFEFF/, "")];
@@ -77,6 +79,10 @@
     const add = (code, t) => { for (const ch of t) { if (ch === "\u0640" || ch === "\u200C" || ch === "\uFEFF") continue; T.push(KEYMAP[ch] || ch); TC.push(code); } };
     while ((m = re.exec(tjText))) { add(null, tjText.slice(last, m.index)); add(m[1], m[2]); last = re.lastIndex; }
     add(null, tjText.slice(last));
+    // A few ayat put a stop sign before the small waw/yaa of the word (هُۖۥ); the Uthmani text has it after (هُۥ ۖ).
+    for (let j = 0; j + 1 < T.length; j++) if (/[\u06D6-\u06DC]/.test(T[j]) && isMark(T[j + 1]) && !/[\u06D6-\u06DC]/.test(T[j + 1])) {
+      [T[j], T[j + 1]] = [T[j + 1], T[j]]; [TC[j], TC[j + 1]] = [TC[j + 1], TC[j]];
+    }
     const n = U.length, k = T.length, W = k + 1, L = new Uint16Array((n + 1) * W);
     for (let i = n - 1; i >= 0; i--) for (let j = k - 1; j >= 0; j--)
       L[i * W + j] = (KEYMAP[U[i]] || U[i]) === T[j] ? L[(i + 1) * W + j + 1] + 1 : Math.max(L[(i + 1) * W + j], L[i * W + j + 1]);
