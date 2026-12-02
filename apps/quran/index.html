@@ -212,8 +212,9 @@ async function openPage(n) {
       let w = colors && tj?.[ai]?.number === a.number ? LifeTajweed.words(tj[ai].text) : a.text.replace(/^\uFEFF/, "").split(" ").map((t) => [[null, t]]);
       if (a.numberInSurah === 1) {
         // Surah heading; the Bismillah sits in the first ayah's text in this edition (except Al-Fatiha, where it is ayah 1)
-        let bism = false;
-        if (a.surah.number !== 1 && a.surah.number !== 9 && w.length > 4 && w.slice(0, 4).map((x) => bare(LifeTajweed.plain(x))).join(" ") === "بسم ٱلله ٱلرحمن ٱلرحيم") { w = w.slice(4); bism = true; }
+        // Every surah but Al-Fatiha (where it is ayah 1) and At-Tawbah opens with the Bismillah line; strip it from the ayah when the text includes it
+        const bism = a.surah.number !== 1 && a.surah.number !== 9;
+        if (bism && w.length > 4 && w.slice(0, 4).map((x) => bare(LifeTajweed.plain(x))).join(" ") === "بسم ٱلله ٱلرحمن ٱلرحيم") w = w.slice(4);
         html += `</div><div class="shead"><div class="name ar">${esc(surahAr(a.surah.name))}</div><div class="s">${esc(a.surah.englishName)} · ${esc(a.surah.englishNameTranslation)}<br>Juz ${a.juz} · ${a.surah.numberOfAyahs} ayat</div>${bism ? `<div class="bism ar">بِسْمِ ٱللَّهِ ٱلرَّحْمَٰنِ ٱلرَّحِيمِ</div>` : ""}</div><div class="mushaf ar">`;
       }
       html += `${w.map((x) => LifeTajweed.wordHtml(x, esc)).join(" ")} <span class="mk">${arNum(a.numberInSurah)}</span> `;
