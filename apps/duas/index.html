@@ -1,0 +1,195 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover">
+<title>Du'as</title>
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="lifeOS">
+<meta name="theme-color" content="#121214">
+<link rel="manifest" href="../../manifest.webmanifest">
+<link rel="apple-touch-icon" href="../../icon-180.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Amiri:wght@400;700&display=swap" rel="stylesheet">
+<style>
+  html { touch-action: manipulation; }
+  :root {
+    --s1: 4px; --s2: 8px; --s3: 12px; --s4: 16px; --s5: 24px; --s6: 32px;
+    --bg: #121214; --glass: rgba(255,255,255,0.055); --glass-2: rgba(255,255,255,0.09); --line: rgba(255,255,255,0.08);
+    --text: #F2F2F7; --muted: #8E8E93; --accent: #AFA9EC; --accent-1: #8B83F0; --accent-2: #5B4FC9; --blue: #4F7BF0; --soft: #2E2650; --gold: #FFC857;
+  }
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  html { background: var(--bg); }
+  body { margin: 0; min-height: 100vh; color: var(--text); font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", system-ui, sans-serif; -webkit-font-smoothing: antialiased;
+    background: radial-gradient(110% 50% at 20% -10%, rgba(127,119,221,0.26), transparent 60%), radial-gradient(80% 40% at 100% 0%, rgba(79,123,240,0.18), transparent 60%), var(--bg); background-attachment: fixed; }
+  button, input { font: inherit; color: inherit; }
+  button { border: none; background: none; cursor: pointer; padding: 0; }
+  .glass { background: var(--glass); border: 1px solid var(--line); -webkit-backdrop-filter: blur(24px); backdrop-filter: blur(24px); }
+
+  .page { padding: calc(env(safe-area-inset-top) + 14px) 18px calc(env(safe-area-inset-bottom) + var(--s6)); max-width: 560px; margin: 0 auto; }
+  .topbar { display: flex; align-items: center; justify-content: space-between; height: 40px; margin-bottom: var(--s3); }
+  .back { text-decoration: none; display: flex; align-items: center; gap: 2px; color: var(--accent); font-size: 17px; }
+  .back svg { width: 22px; height: 22px; stroke: var(--accent); }
+  h1 { font-size: 34px; font-weight: 700; letter-spacing: -0.8px; margin: 0; }
+  h2 { font-size: 24px; font-weight: 700; letter-spacing: -0.4px; margin: 0 0 var(--s1); line-height: 1.25; }
+  .sub { font-size: 15px; color: var(--muted); margin: var(--s1) 0 var(--s5); }
+  .topic-ar { font-family: "Amiri", serif; direction: rtl; font-size: 20px; color: var(--accent); margin: 0 0 var(--s5); }
+
+  .seg { display: flex; gap: 4px; padding: 4px; border-radius: 14px; margin-bottom: var(--s4); }
+  .seg button { flex: 1; padding: 9px 6px; border-radius: 10px; font-size: 14px; font-weight: 600; color: var(--muted); }
+  .seg button.on { background: rgba(255,255,255,.12); color: var(--text); }
+  .search { width: 100%; height: 46px; border-radius: 14px; border: 1px solid var(--line); background: rgba(255,255,255,.06); padding: 0 var(--s4); font-size: 16px; outline: none; margin-bottom: var(--s4); -webkit-user-select: text; user-select: text; }
+  .search::placeholder { color: var(--muted); }
+
+  .list { border-radius: 22px; overflow: hidden; }
+  .row { display: flex; align-items: center; gap: var(--s3); width: 100%; text-align: left; padding: 14px var(--s4); border-bottom: 1px solid var(--line); }
+  .row:last-child { border-bottom: none; }
+  .row:active { background: var(--glass-2); }
+  .row .t { flex: 1; min-width: 0; font-size: 16px; line-height: 1.3; }
+  .row .chev { width: 16px; height: 16px; stroke: var(--muted); flex: none; }
+
+  /* Du'a card */
+  .duas { display: grid; gap: var(--s3); }
+  .dua { border-radius: 22px; padding: var(--s4) var(--s4) var(--s3); display: grid; gap: var(--s3); }
+  .dua .topic { font-size: 12px; font-weight: 700; letter-spacing: .5px; text-transform: uppercase; color: var(--accent); }
+  .dua .ar { font-family: "Amiri", serif; direction: rtl; text-align: right; font-size: 23px; line-height: 2; }
+  .dua .tl { font-size: 14px; color: var(--muted); font-style: italic; line-height: 1.5; }
+  .dua .en { font-size: 15px; line-height: 1.55; }
+  .dua .foot { display: flex; align-items: center; gap: var(--s2); border-top: 1px solid var(--line); padding-top: var(--s3); }
+  .badge { font-size: 12px; font-weight: 600; color: var(--accent); background: var(--soft); padding: 5px 9px; border-radius: 8px; }
+  .spacer { flex: 1; }
+  .ib { width: 38px; height: 38px; border-radius: 50%; display: grid; place-items: center; background: rgba(255,255,255,.06); }
+  .ib svg { width: 19px; height: 19px; stroke: var(--text); fill: none; }
+  .ib.on svg { stroke: var(--gold); fill: var(--gold); }
+  .ib.playing { background: var(--soft); } .ib.playing svg { stroke: var(--accent); }
+  .chiprow { display: flex; gap: var(--s2); margin-bottom: var(--s4); }
+  .chip { height: 34px; padding: 0 var(--s3); border-radius: 10px; font-size: 13px; font-weight: 600; background: rgba(255,255,255,.07); color: var(--muted); }
+  .chip.on { background: var(--soft); color: var(--accent); }
+
+  .empty { border-radius: 22px; padding: var(--s6) var(--s5); text-align: center; color: var(--muted); font-size: 15px; line-height: 1.5; }
+  .empty b { display: block; color: var(--text); font-size: 17px; margin-bottom: var(--s1); }
+  .loading { text-align: center; padding: 60px 20px; color: var(--muted); }
+  .spin { width: 26px; height: 26px; border-radius: 50%; border: 3px solid rgba(255,255,255,.1); border-top-color: var(--accent); margin: 0 auto 12px; animation: sp .8s linear infinite; }
+  @keyframes sp { to { transform: rotate(360deg); } }
+  .credit { font-size: 11px; color: var(--muted); text-align: center; margin-top: var(--s6); }
+  .toast { position: fixed; left: 50%; bottom: calc(env(safe-area-inset-bottom) + var(--s5)); transform: translate(-50%, 16px); opacity: 0; pointer-events: none; z-index: 30;
+    padding: 11px 16px; border-radius: 16px; font-size: 14px; font-weight: 500; background: rgba(44,44,48,.94); border: 1px solid var(--line); transition: opacity .2s, transform .25s; white-space: nowrap; }
+  .toast.show { opacity: 1; transform: translate(-50%, 0); }
+</style>
+</head>
+<body>
+<div class="page" id="page"></div>
+<div class="toast" id="toast"></div>
+
+<script src="../../shared/duas.js"></script>
+<script>
+const $ = (s) => document.querySelector(s);
+const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+const D = LifeDuas;
+const I = {
+  back: '<path d="M15 5l-7 7 7 7"/>', chev: '<path d="M9 5l7 7-7 7"/>',
+  save: '<path d="M6 3.5h12v17l-6-4-6 4z"/>', play: '<path d="M8 5.5v13l10.5-6.5z"/>', pause: '<path d="M8 5v14M16 5v14"/>',
+};
+const svg = (p, sw = 2) => `<svg viewBox="0 0 24 24" stroke-width="${sw}" stroke-linecap="round" stroke-linejoin="round" fill="none" aria-hidden="true">${p}</svg>`;
+let tt; const toast = (m) => { $("#toast").textContent = m; $("#toast").classList.add("show"); clearTimeout(tt); tt = setTimeout(() => $("#toast").classList.remove("show"), 1600); };
+const translitOn = () => { try { return localStorage.getItem("duas.translit") === "1"; } catch { return false; } };
+
+/* ---------- Views: Saved, Topics, one topic ---------- */
+let TOPICS = null, CURRENT = [], query = "";
+const topbar = (back) => `<div class="topbar">${back
+  ? `<a class="back" href="#topics">${svg(I.back, 2.2)}Topics</a>`
+  : `<a class="back" href="../../" aria-label="Back to lifeOS">${svg(I.back, 2.2)}lifeOS</a>`}</div>`;
+
+function card(d, showTopic) {
+  return `<article class="dua glass" data-id="${d.id}">
+    ${showTopic ? `<a class="topic" href="#topic=${d.topic}">${esc(d.topicTitle)}</a>` : ""}
+    <div class="ar">${esc(d.ar)}</div>
+    ${translitOn() && d.translit ? `<div class="tl">${esc(d.translit)}</div>` : ""}
+    <div class="en">${esc(d.en)}</div>
+    <div class="foot">${d.repeat > 1 ? `<span class="badge">Repeat ${d.repeat}×</span>` : ""}<span class="spacer"></span>
+      ${d.audio ? `<button class="ib" data-play="${d.id}" aria-label="Listen">${svg(I.play)}</button>` : ""}
+      <button class="ib ${D.isSaved(d.id) ? "on" : ""}" data-save="${d.id}" aria-label="${D.isSaved(d.id) ? "Remove from saved" : "Save"}">${svg(I.save)}</button></div>
+  </article>`;
+}
+
+async function route() {
+  stopAudio();
+  const h = location.hash.slice(1);
+  if (h.startsWith("topic=")) return showTopic(+h.split("=")[1]);
+  const tab = h === "topics" ? "topics" : h === "saved" ? "saved" : (D.saved().length ? "saved" : "topics");
+  const sv = D.saved();
+  let body = "";
+  if (tab === "saved") {
+    CURRENT = sv;
+    body = sv.length ? `<div class="duas">${sv.map((d) => card(d, true)).join("")}</div>`
+      : `<div class="empty glass"><b>No saved du'as yet</b>Tap the bookmark on any du'a, here or in the du'a of the day on your home screen, to keep it here.</div>`;
+  } else {
+    body = `<input class="search" id="search" type="search" placeholder="Search topics" value="${esc(query)}" aria-label="Search topics"><div id="topicList"><div class="loading"><div class="spin"></div>Loading…</div></div>`;
+  }
+  $("#page").innerHTML = `${topbar(false)}<h1>Du'as</h1><div class="sub">Hisnul Muslim · Fortress of the Muslim</div>
+    <div class="seg glass"><button data-tab="saved" class="${tab === "saved" ? "on" : ""}">Saved${sv.length ? ` · ${sv.length}` : ""}</button><button data-tab="topics" class="${tab === "topics" ? "on" : ""}">Topics</button></div>
+    ${body}<p class="credit">Text, translation and audio: hisnmuslim.com</p>`;
+  if (tab === "topics") {
+    try { TOPICS ||= await D.topics(); drawTopics(); }
+    catch { $("#topicList").innerHTML = `<div class="empty glass"><b>Couldn't load the du'as</b>Connect to the internet once so they can be saved on your phone.</div>`; }
+    $("#search").oninput = (e) => { query = e.target.value; drawTopics(); };
+  }
+}
+function drawTopics() {
+  const q = query.trim().toLowerCase();
+  const list = TOPICS.filter((t) => !q || t.title.toLowerCase().includes(q) || t.titleAr.includes(query.trim()));
+  $("#topicList").innerHTML = list.length
+    ? `<div class="list glass">${list.map((t) => `<a class="row" href="#topic=${t.id}" style="color:inherit;text-decoration:none"><span class="t">${esc(t.title)}</span>${svg(I.chev)}</a>`).join("").replace(/<svg /g, '<svg class="chev" ')}</div>`
+    : `<div class="empty glass"><b>No topics found</b>Try another word, like "sleep", "travel" or "forgiveness".</div>`;
+}
+async function showTopic(id) {
+  $("#page").innerHTML = `${topbar(true)}<div class="loading"><div class="spin"></div>Loading…</div>`;
+  window.scrollTo(0, 0);
+  try {
+    CURRENT = await D.topic(id);
+    TOPICS ||= await D.topics().catch(() => null);
+    const t = TOPICS?.find((x) => x.id === id);
+    $("#page").innerHTML = `${topbar(true)}<h2>${esc(CURRENT[0]?.topicTitle || "")}</h2>${t?.titleAr ? `<div class="topic-ar">${esc(t.titleAr)}</div>` : `<div style="height:var(--s5)"></div>`}
+      <div class="chiprow"><button class="chip ${translitOn() ? "on" : ""}" id="translit">Transliteration</button></div>
+      <div class="duas">${CURRENT.map((d) => card(d, false)).join("")}</div>
+      <p class="credit">Text, translation and audio: hisnmuslim.com</p>`;
+  } catch {
+    $("#page").innerHTML = `${topbar(true)}<div class="empty glass"><b>Couldn't load this topic</b>Check your connection and try again.</div>`;
+  }
+}
+
+/* ---------- Audio ---------- */
+const audio = new Audio(); let playingId = null;
+function stopAudio() { audio.pause(); playingId = null; document.querySelectorAll(".ib.playing").forEach((b) => { b.classList.remove("playing"); b.innerHTML = svg(I.play); }); }
+audio.onended = stopAudio;
+
+/* ---------- Taps ---------- */
+document.addEventListener("click", (e) => {
+  const tab = e.target.closest("[data-tab]"); if (tab) { location.hash = tab.dataset.tab; return; }
+  if (e.target.closest("#translit")) { try { localStorage.setItem("duas.translit", translitOn() ? "0" : "1"); } catch {} route(); return; }
+  const s = e.target.closest("[data-save]");
+  if (s) {
+    const d = CURRENT.find((x) => x.id === +s.dataset.save) || D.saved().find((x) => x.id === +s.dataset.save); if (!d) return;
+    const now = D.toggleSave(d);
+    toast(now ? "Saved" : "Removed from saved");
+    if (!now && location.hash.slice(1) !== "topics" && !location.hash.includes("topic=")) route();
+    else { s.classList.toggle("on", now); s.setAttribute("aria-label", now ? "Remove from saved" : "Save"); }
+    return;
+  }
+  const p = e.target.closest("[data-play]");
+  if (p) {
+    const id = +p.dataset.play, d = CURRENT.find((x) => x.id === id);
+    if (playingId === id) { stopAudio(); return; }
+    stopAudio(); playingId = id; audio.src = d.audio;
+    audio.play().then(() => { p.classList.add("playing"); p.innerHTML = svg(I.pause); }).catch(() => { playingId = null; toast("Couldn't play the audio"); });
+  }
+});
+window.addEventListener("hashchange", route);
+route();
+if ("serviceWorker" in navigator) navigator.serviceWorker.register("../../sw.js").catch(() => {});
+</script>
+</body>
+</html>
