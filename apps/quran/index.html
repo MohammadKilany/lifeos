@@ -1,0 +1,263 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover">
+<title>Quran</title>
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="lifeOS">
+<meta name="theme-color" content="#121214">
+<link rel="manifest" href="../../manifest.webmanifest">
+<link rel="apple-touch-icon" href="../../icon-180.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Amiri+Quran&display=swap" rel="stylesheet">
+<style>
+  html { touch-action: manipulation; }
+  :root {
+    --s1: 4px; --s2: 8px; --s3: 12px; --s4: 16px; --s5: 24px; --s6: 32px;
+    --bg: #121214; --glass: rgba(255,255,255,0.055); --glass-2: rgba(255,255,255,0.09); --line: rgba(255,255,255,0.08);
+    --text: #F2F2F7; --muted: #8E8E93; --accent: #AFA9EC; --accent-1: #8B83F0; --accent-2: #5B4FC9; --blue: #4F7BF0; --soft: #2E2650; --good: #5DCAA5; --warn: #F0997B;
+  }
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  html { background: var(--bg); }
+  body { margin: 0; min-height: 100vh; color: var(--text); font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", system-ui, sans-serif; -webkit-font-smoothing: antialiased;
+    background: radial-gradient(110% 50% at 80% -10%, rgba(79,123,240,0.24), transparent 60%), radial-gradient(80% 40% at 0% 0%, rgba(127,119,221,0.22), transparent 60%), var(--bg); background-attachment: fixed; }
+  button, input { font: inherit; color: inherit; }
+  button { border: none; background: none; cursor: pointer; padding: 0; }
+  .glass { background: var(--glass); border: 1px solid var(--line); -webkit-backdrop-filter: blur(24px); backdrop-filter: blur(24px); }
+  .ar { font-family: "Amiri Quran", "Geeza Pro", serif; direction: rtl; }
+
+  .page { padding: calc(env(safe-area-inset-top) + 14px) 18px calc(env(safe-area-inset-bottom) + var(--s6)); max-width: 560px; margin: 0 auto; }
+  .topbar { display: flex; align-items: center; justify-content: space-between; height: 40px; margin-bottom: var(--s3); }
+  .back { text-decoration: none; display: flex; align-items: center; gap: 2px; color: var(--accent); font-size: 17px; }
+  .back svg { width: 22px; height: 22px; stroke: var(--accent); }
+  .iconbtn { width: 38px; height: 38px; border-radius: 50%; display: grid; place-items: center; background: var(--glass); border: 1px solid var(--line); }
+  .iconbtn svg { width: 20px; height: 20px; stroke: var(--text); }
+  h1 { font-size: 34px; font-weight: 700; letter-spacing: -0.8px; margin: 0; }
+  .sub { font-size: 15px; color: var(--muted); margin: var(--s1) 0 var(--s5); }
+
+  .today { border-radius: 26px; padding: var(--s5); display: grid; gap: var(--s5); margin-bottom: var(--s3); position: relative; overflow: hidden; }
+  .today::after { content: ""; position: absolute; width: 230px; height: 230px; right: -80px; top: -100px; border-radius: 50%; background: radial-gradient(circle, rgba(79,123,240,.4), transparent 70%); pointer-events: none; }
+  .trow { display: flex; align-items: center; gap: var(--s5); position: relative; z-index: 1; }
+  .ring { position: relative; width: 96px; height: 96px; flex: none; }
+  .ring svg { width: 100%; height: 100%; transform: rotate(-90deg); }
+  .ring .lbl { position: absolute; inset: 0; display: grid; place-items: center; text-align: center; line-height: 1.1; }
+  .ring b { font-size: 26px; font-weight: 700; letter-spacing: -.5px; display: block; }
+  .ring span { font-size: 12px; color: var(--muted); }
+  .tinfo { display: grid; gap: var(--s1); }
+  .tinfo .cap { font-size: 12px; font-weight: 700; letter-spacing: .8px; color: var(--accent); text-transform: uppercase; }
+  .tinfo .big { font-size: 20px; font-weight: 700; letter-spacing: -.3px; }
+  .tinfo .s { font-size: 14px; color: var(--muted); line-height: 1.4; }
+  .btn { height: 52px; border-radius: 16px; font-size: 16px; font-weight: 600; background: rgba(255,255,255,.08); width: 100%; position: relative; z-index: 1; }
+  .btn.primary { background: linear-gradient(145deg, var(--accent-1), var(--accent-2)); box-shadow: 0 10px 24px -10px rgba(91,79,201,.8); }
+  .btn small { display: block; font-size: 12px; font-weight: 500; opacity: .8; margin-top: 1px; }
+  .stats { display: grid; grid-template-columns: repeat(3, 1fr); gap: var(--s2); margin-bottom: var(--s3); }
+  .stat { border-radius: 18px; padding: var(--s3) var(--s4); display: grid; gap: var(--s1); }
+  .stat b { font-size: 20px; font-weight: 700; letter-spacing: -.3px; white-space: nowrap; }
+  .stat span { font-size: 12px; color: var(--muted); white-space: nowrap; }
+  .khatm { border-radius: 22px; padding: var(--s4); display: grid; gap: var(--s3); margin-bottom: var(--s3); }
+  .khatm .t { display: flex; justify-content: space-between; font-size: 15px; font-weight: 600; }
+  .khatm .t span { color: var(--muted); font-weight: 500; font-size: 14px; }
+  .bar { height: 8px; border-radius: 4px; background: rgba(255,255,255,.08); overflow: hidden; }
+  .bar i { display: block; height: 100%; border-radius: 4px; background: linear-gradient(90deg, var(--accent-1), var(--blue)); }
+  .khatm .s { font-size: 13px; color: var(--muted); }
+  .link { display: block; width: 100%; text-align: center; color: var(--accent); font-size: 15px; font-weight: 600; padding: var(--s3); }
+
+  /* Reader */
+  .reader { position: fixed; inset: 0; z-index: 10; background: var(--bg); overflow-y: auto; transform: translateX(100%); transition: transform .3s cubic-bezier(.2,.8,.2,1); }
+  .reader.open { transform: none; }
+  .reader .page { padding-bottom: calc(env(safe-area-inset-bottom) + 110px); }
+  .rmeta { text-align: center; font-size: 13px; color: var(--muted); margin-bottom: var(--s4); }
+  .rmeta b { color: var(--text); font-weight: 600; }
+  .shead { text-align: center; margin: var(--s5) 0 var(--s3); }
+  .shead .name { font-size: 30px; line-height: 1.8; border: 1px solid rgba(139,131,240,.3); border-radius: 14px; padding: 0 var(--s5); display: inline-block; background: rgba(139,131,240,.08); }
+  .shead .bism { font-size: 24px; line-height: 2; color: var(--accent); margin-top: var(--s2); }
+  .mushaf { font-size: 26px; line-height: 2.3; text-align: justify; text-align-last: center; }
+  .mk { font-family: -apple-system, system-ui; font-size: .55em; color: var(--muted); border: 1.5px solid rgba(255,255,255,.22); border-radius: 50%; display: inline-grid; place-items: center; min-width: 1.6em; height: 1.6em; margin: 0 .2em; vertical-align: .2em; padding: 0 .15em; }
+  .rnav { position: fixed; left: 12px; right: 12px; bottom: calc(env(safe-area-inset-bottom) + 12px); z-index: 11; max-width: 536px; margin: 0 auto; display: flex; gap: var(--s2); padding: var(--s2); border-radius: 22px; background: rgba(36,36,40,.85); }
+  .rnav button { height: 50px; border-radius: 15px; font-size: 15px; font-weight: 600; background: rgba(255,255,255,.08); padding: 0 var(--s4); }
+  .rnav .next { flex: 1; background: linear-gradient(145deg, var(--accent-1), var(--accent-2)); }
+  .loading { text-align: center; padding: 70px 20px; color: var(--muted); }
+  .spin { width: 26px; height: 26px; border-radius: 50%; border: 3px solid rgba(255,255,255,.1); border-top-color: var(--accent); margin: 0 auto 12px; animation: sp .8s linear infinite; }
+  @keyframes sp { to { transform: rotate(360deg); } }
+
+  /* Sheet */
+  .scrim { position: fixed; inset: 0; background: rgba(0,0,0,.5); z-index: 20; opacity: 0; pointer-events: none; transition: opacity .2s; }
+  .scrim.open { opacity: 1; pointer-events: auto; }
+  .sheet { position: fixed; left: 0; right: 0; bottom: 0; z-index: 21; max-width: 560px; margin: 0 auto; background: #1E1E22; border-radius: 26px 26px 0 0; border: 1px solid var(--line); border-bottom: none;
+    padding: 10px 18px calc(env(safe-area-inset-bottom) + 18px); transform: translateY(105%); transition: transform .3s cubic-bezier(.2,.8,.2,1); display: flex; flex-direction: column; gap: var(--s3); }
+  .sheet.open { transform: none; }
+  .grab { width: 38px; height: 5px; border-radius: 3px; background: rgba(255,255,255,.2); margin: 0 auto var(--s1); }
+  .sheet h3 { margin: 0; font-size: 20px; }
+  .sheet p { margin: 0; font-size: 14px; color: var(--muted); line-height: 1.45; }
+  .label { font-size: 12px; font-weight: 700; letter-spacing: .6px; color: var(--muted); text-transform: uppercase; margin: var(--s2) var(--s1) 0; }
+  .chips { display: flex; gap: var(--s2); flex-wrap: wrap; }
+  .chip { height: 38px; padding: 0 var(--s4); border-radius: 12px; font-size: 14px; font-weight: 600; background: rgba(255,255,255,.07); color: var(--muted); }
+  .chip.on { background: var(--soft); color: var(--accent); }
+  .numrow { display: flex; gap: var(--s2); }
+  .numrow input { flex: 1; height: 50px; border-radius: 14px; border: 1px solid var(--line); background: rgba(255,255,255,.06); padding: 0 var(--s4); font-size: 18px; outline: none; -webkit-user-select: text; user-select: text; }
+  .numrow button { flex: 0 0 auto; padding: 0 var(--s5); height: 50px; border-radius: 14px; font-weight: 600; background: linear-gradient(145deg, var(--accent-1), var(--accent-2)); }
+  .toast { position: fixed; left: 50%; top: calc(env(safe-area-inset-top) + 14px); transform: translate(-50%, -20px); opacity: 0; pointer-events: none; z-index: 30;
+    padding: 11px 16px; border-radius: 16px; font-size: 14px; font-weight: 500; background: rgba(44,44,48,.94); border: 1px solid var(--line); transition: opacity .2s, transform .25s; white-space: nowrap; }
+  .toast.show { opacity: 1; transform: translate(-50%, 0); }
+</style>
+</head>
+<body>
+<div class="page" id="main"></div>
+<div class="reader" id="reader"></div>
+<div class="scrim" id="scrim"></div>
+<div class="sheet" id="sheet"></div>
+<div class="toast" id="toast"></div>
+
+<script src="../../shared/quran.js?v=1"></script>
+<script>
+const $ = (s) => document.querySelector(s);
+const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+const arNum = (n) => String(n).replace(/\d/g, (d) => "٠١٢٣٤٥٦٧٨٩"[d]);
+const Q = LifeQuran;
+let ST = Q.load();
+let tt; const toast = (m) => { $("#toast").textContent = m; $("#toast").classList.add("show"); clearTimeout(tt); tt = setTimeout(() => $("#toast").classList.remove("show"), 1800); };
+const svg = (p, sw = 2) => `<svg viewBox="0 0 24 24" fill="none" stroke-width="${sw}" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${p}</svg>`;
+const BACK = '<path d="M15 5l-7 7 7 7"/>', SLIDERS = '<path d="M4 7h10M18 7h2M4 17h4M12 17h8"/><circle cx="16" cy="7" r="2"/><circle cx="10" cy="17" r="2"/>';
+
+/* ---------- Home of the app ---------- */
+function render() {
+  ST = Q.load();
+  const s = Q.status(ST), C = 2 * Math.PI * 15.5, pct = Math.min(1, s.readToday / s.target);
+  const doneToday = s.readToday >= s.target;
+  const finish = Q.fromKey(s.finish).toLocaleDateString(undefined, { day: "numeric", month: "short" });
+  $("#main").innerHTML = `
+    <div class="topbar"><a class="back" href="../../" aria-label="Back to lifeOS">${svg(BACK, 2.2)}lifeOS</a>
+      <button class="iconbtn" id="goalBtn" aria-label="Khatm goal">${svg(SLIDERS, 1.9)}</button></div>
+    <h1>Quran</h1>
+    <div class="sub">Khatm ${ST.khatms + 1}${ST.khatms ? ` · ${ST.khatms} completed` : ""} · goal ${ST.goal} days</div>
+
+    <section class="today glass">
+      <div class="trow">
+        <div class="ring"><svg viewBox="0 0 36 36"><circle cx="18" cy="18" r="15.5" fill="none" stroke="rgba(255,255,255,.1)" stroke-width="3"/>
+          <circle cx="18" cy="18" r="15.5" fill="none" stroke="url(#qg)" stroke-width="3" stroke-linecap="round" stroke-dasharray="${C}" stroke-dashoffset="${C * (1 - pct)}"/>
+          <defs><linearGradient id="qg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#B9B3F5"/><stop offset="1" stop-color="#4F7BF0"/></linearGradient></defs></svg>
+          <div class="lbl"><div><b>${s.readToday}</b><span>of ${s.target}</span></div></div></div>
+        <div class="tinfo"><div class="cap">Today</div>
+          <div class="big">${doneToday ? "Today's reading done ✓" : `${s.target - s.readToday} page${s.target - s.readToday === 1 ? "" : "s"} to go`}</div>
+          <div class="s">${s.behind ? "Past your goal date: the rest is spread over today." : `To finish by ${finish}`}</div></div>
+      </div>
+      <button class="btn primary" id="readBtn">Continue reading<small>Page ${ST.page} · Juz ${juzOf(ST.page)}</small></button>
+    </section>
+
+    <div class="stats">
+      <div class="stat glass"><b>${s.streak}</b><span>Day streak</span></div>
+      <div class="stat glass"><b>${weekPages()}</b><span>Pages this week</span></div>
+      <div class="stat glass"><b>${ST.khatms}</b><span>Khatms</span></div>
+    </div>
+    <section class="khatm glass">
+      <div class="t">Khatm progress <span>${s.done} / ${Q.PAGES} pages</span></div>
+      <div class="bar"><i style="width:${(s.pct * 100).toFixed(1)}%"></i></div>
+      <div class="s">${Math.round(s.pct * 100)}% · ${s.left} pages left</div>
+    </section>
+    <button class="link" id="mushafBtn">I read in my mushaf</button>`;
+}
+// Juz start pages in the 604-page Madani mushaf (checked against api.alquran.cloud juz data).
+const JUZ_START = [1, 22, 42, 62, 82, 102, 121, 142, 162, 182, 201, 222, 242, 262, 282, 302, 322, 342, 362, 382, 402, 422, 442, 462, 482, 502, 522, 542, 562, 582];
+const juzOf = (p) => { let j = 1; JUZ_START.forEach((s, i) => { if (p >= s) j = i + 1; }); return j; };
+function weekPages() { let t = 0; for (let i = 0; i < 7; i++) t += ST.log[Q.addDays(Q.dayKey(), -i)] || 0; return t; }
+
+/* ---------- Reader: one page at a time ---------- */
+let RP = null, shownAt = 0;
+async function fetchPage(n) {
+  const url = `https://api.alquran.cloud/v1/page/${n}/quran-uthmani`;
+  let cache = null;
+  try { cache = await caches.open("quran-text-v1"); const hit = await cache.match(url); if (hit) return (await hit.json()).data.ayahs; } catch {}
+  const res = await fetch(url); if (!res.ok) throw new Error(res.status);
+  if (cache) { try { await cache.put(url, res.clone()); } catch {} }
+  return (await res.json()).data.ayahs;
+}
+const bare = (x) => (x || "").replace(/[ً-ٰٟۖ-ۭ]/g, "");
+async function openPage(n) {
+  RP = Math.max(1, Math.min(Q.PAGES, n));
+  $("#reader").innerHTML = `<div class="page"><div class="loading"><div class="spin"></div>Loading page ${RP}…</div></div>`;
+  $("#reader").classList.add("open"); $("#reader").scrollTop = 0;
+  try {
+    const ayahs = await fetchPage(RP); if (RP !== n) return;
+    let html = "";
+    for (const a of ayahs) {
+      let text = a.text.replace(/^﻿/, "");
+      if (a.numberInSurah === 1) {
+        // Surah heading; the Bismillah sits in the first ayah's text in this edition (except Al-Fatiha, where it is ayah 1)
+        const w = text.split(" ");
+        let bism = false;
+        if (a.surah.number !== 1 && a.surah.number !== 9 && w.length > 4 && w.slice(0, 4).map(bare).join(" ") === "بسم ٱلله ٱلرحمن ٱلرحيم") { text = w.slice(4).join(" "); bism = true; }
+        html += `</div><div class="shead"><div class="name ar">${esc(a.surah.name)}</div>${bism ? `<div class="bism ar">بِسْمِ ٱللَّهِ ٱلرَّحْمَٰنِ ٱلرَّحِيمِ</div>` : ""}</div><div class="mushaf ar">`;
+      }
+      html += `${esc(text)} <span class="mk">${arNum(a.numberInSurah)}</span> `;
+    }
+    const first = ayahs[0];
+    $("#reader").innerHTML = `<div class="page">
+      <div class="topbar"><button class="back" id="rBack">${svg(BACK, 2.2)}Quran</button></div>
+      <div class="rmeta"><b>Page ${RP}</b> · Juz ${first.juz} · ${esc(first.surah.englishName)}</div>
+      <div class="mushaf ar">${html}</div></div>
+      <div class="rnav"><button id="pPrev" ${RP <= 1 ? "disabled" : ""}>Previous</button><button class="next" id="pNext">${RP >= Q.PAGES ? "Finish khatm" : "Next page"}</button></div>`;
+    shownAt = Date.now();
+  } catch {
+    $("#reader").innerHTML = `<div class="page"><div class="topbar"><button class="back" id="rBack">${svg(BACK, 2.2)}Quran</button></div><div class="loading">Couldn't load this page. Check your connection.</div></div>`;
+  }
+}
+function nextPage() {
+  // A page counts as read when you move on from it after at least 10 seconds, and it's your next unread page.
+  const read = Date.now() - shownAt >= 10000;
+  if (read && RP === ST.page) {
+    const khatm = Q.readTo(ST, RP + 1); ST = Q.load();
+    if (khatm) { toast("Khatm complete. Masha'Allah!"); closeReader(); return; }
+    const s = Q.status(ST); if (s.readToday === s.target) toast("Today's reading done. Masha'Allah!");
+  }
+  if (RP < Q.PAGES) openPage(RP + 1);
+}
+function closeReader() { $("#reader").classList.remove("open"); render(); }
+
+/* ---------- Sheets ---------- */
+function sheet(html) { $("#sheet").innerHTML = '<div class="grab"></div>' + html; $("#sheet").classList.add("open"); $("#scrim").classList.add("open"); }
+function closeSheet() { $("#sheet").classList.remove("open"); $("#scrim").classList.remove("open"); }
+$("#scrim").onclick = closeSheet;
+function goalSheet() {
+  sheet(`<h3>Khatm goal</h3><p>Finish the whole Quran in:</p>
+    <div class="chips">${[7, 14, 30, 60].map((d) => `<button class="chip ${ST.goal === d ? "on" : ""}" data-goal="${d}">${d} days</button>`).join("")}</div>
+    <p>Your daily target adjusts automatically from where you are now.</p>
+    <div class="label">Start over</div>
+    <button class="chip" id="restart" style="align-self:flex-start">Start a new khatm from page 1</button>`);
+  $("#sheet").onclick = (e) => {
+    const g = e.target.closest("[data-goal]");
+    if (g) { ST.goal = +g.dataset.goal; ST.start = Q.dayKey(); Q.save(ST); closeSheet(); render(); toast(`Goal: ${ST.goal} days`); }
+    if (e.target.closest("#restart") && confirm("Start a new khatm from page 1? Your completed khatms and streak stay.")) { ST.page = 1; ST.start = Q.dayKey(); Q.save(ST); closeSheet(); render(); }
+  };
+}
+function mushafSheet() {
+  sheet(`<h3>Read in your mushaf?</h3><p>Enter the page you've reached. Everything before it counts as read today.</p>
+    <div class="numrow"><input id="pg" type="number" inputmode="numeric" min="${ST.page}" max="${Q.PAGES}" placeholder="Page (now ${ST.page})"><button id="pgSave">Save</button></div>`);
+  $("#sheet").onclick = (e) => {
+    if (!e.target.closest("#pgSave")) return;
+    const p = +$("#pg").value;
+    if (!p || p < ST.page || p > Q.PAGES) { toast(`Enter a page from ${ST.page} to ${Q.PAGES}`); return; }
+    const khatm = Q.readTo(ST, p + 1); ST = Q.load(); closeSheet(); render();
+    toast(khatm ? "Khatm complete. Masha'Allah!" : `Saved: up to page ${p}`);
+  };
+}
+
+/* ---------- Taps ---------- */
+document.addEventListener("click", (e) => {
+  if (e.target.closest("#readBtn")) return openPage(ST.page);
+  if (e.target.closest("#goalBtn")) return goalSheet();
+  if (e.target.closest("#mushafBtn")) return mushafSheet();
+  if (e.target.closest("#rBack")) return closeReader();
+  if (e.target.closest("#pNext")) return nextPage();
+  if (e.target.closest("#pPrev")) return openPage(RP - 1);
+});
+document.addEventListener("visibilitychange", () => { if (!document.hidden && !$("#reader").classList.contains("open")) render(); });
+render();
+if ("serviceWorker" in navigator) navigator.serviceWorker.register("../../sw.js").catch(() => {});
+</script>
+<script src="../../shared/sheet.js"></script>
+</body>
+</html>

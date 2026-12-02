@@ -512,7 +512,8 @@ function save() {
   const j = ST.set.juz;
   const next = hwActive()[0];
   const sum = { day: dayKey(), juz: j, juzMem: juzMem(j), juzTotal: juzTotal(j), totalMem: totalMem(), due: dueSections().length, streak: streak(), pool: (store.get(SUMMARY_KEY) || {}).pool || [],
-    hw: next ? { label: hwLabel(next), due: next.due, left: hwProgress(next).left, type: next.type } : null };
+    hw: next ? { label: hwLabel(next), due: next.due, left: hwProgress(next).left, type: next.type } : null,
+    rev: (() => { const T = todaysRevision(); return { done: T.all.filter(revisedToday).length, total: T.all.length }; })() };
   store.set(SUMMARY_KEY, sum);
   hwScheduleSync();
 }

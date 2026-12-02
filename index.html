@@ -132,6 +132,22 @@
   .stat b { font-size: 20px; font-weight: 700; letter-spacing: -.3px; }
   .stat span { font-size: 12px; color: var(--muted); white-space: nowrap; }
   .stat.hot b { color: var(--purple-soft); }
+  /* Today summary */
+  .todaycard { border-radius: var(--r-lg); padding: var(--s4); display: grid; gap: var(--s3); }
+  .todaycard .eyebrow { padding: 0 var(--s1); }
+  .tgrid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--s2); }
+  .tcell { border-radius: 16px; background: rgba(255,255,255,.05); padding: var(--s3); display: grid; gap: 3px; min-width: 0; }
+  .tcell .tl { display: flex; align-items: center; gap: 6px; font-size: 12px; color: var(--muted); }
+  .tcell .tl svg { width: 14px; height: 14px; stroke: var(--accent); flex: none; }
+  .tcell .tv { font-size: 17px; font-weight: 700; letter-spacing: -.2px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; font-variant-numeric: tabular-nums; }
+  .tcell .tv.done { color: #5DCAA5; }
+  .tcell .ts { font-size: 12px; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  /* Quran + Du'as side by side */
+  .duo { grid-column: span 2; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--s3); }
+  .half { display: flex; align-items: center; gap: var(--s3); padding: 14px; border-radius: var(--r-md); min-width: 0; }
+  .half .chip { width: 40px; height: 40px; border-radius: 13px; }
+  .half .chip svg { width: 21px; height: 21px; }
+  .half .meta { min-width: 0; }
   /* Wide app card (Du'as) */
   .widecard { grid-column: span 2; display: flex; align-items: center; gap: var(--s3); padding: 14px var(--s4); border-radius: var(--r-md); }
   .widecard .chip { width: 40px; height: 40px; border-radius: 13px; }
@@ -258,7 +274,12 @@
     <div id="nameSlot"></div>
   </section>
 
-  <div class="ayah glass press rise duacard" style="--i:2" id="duaCard" role="link" tabindex="0" hidden>
+  <section class="todaycard glass rise" style="--i:2" id="todayCard" aria-label="Today">
+    <div class="eyebrow"><span>Today</span></div>
+    <div class="tgrid" id="tgrid"></div>
+  </section>
+
+  <div class="ayah glass press rise duacard" style="--i:3" id="duaCard" role="link" tabindex="0" hidden>
     <div class="eyebrow"><span>Du'a of the day</span><span class="dbtns"><button class="dtr" id="duaTr" aria-pressed="false">Translation</button><button class="dsave" id="duaSave" aria-label="Save this du'a"><svg viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 3.5h12v17l-6-4-6 4z"/></svg></button></span></div>
     <p class="dua-ar" id="duaAr"></p>
     <p class="dua-en" id="duaEn" hidden></p>
@@ -280,6 +301,7 @@
 <script src="shared/praytimes.js"></script>
 <script src="shared/push.js"></script>
 <script src="shared/duas.js?v=3"></script>
+<script src="shared/quran.js?v=1"></script>
 <script>
   const $ = (s) => document.querySelector(s);
   const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
@@ -341,6 +363,7 @@
     compass: '<circle cx="12" cy="12" r="8.5"/><path d="M15.5 8.5l-2 5-5 2 2-5z"/>',
     mic:     '<rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/>',
     hands:   '<path d="M12 21c-4-2.5-7-5.6-7-9.2V6.5l3-1.5 1.5 4.5M12 21c4-2.5 7-5.6 7-9.2V6.5l-3-1.5-1.5 4.5"/><path d="M12 4v5"/>',
+    quran:   '<path d="M12 6.5C10.5 5 8 4.5 4 4.5v14c4 0 6.5.5 8 2 1.5-1.5 4-2 8-2v-14c-4 0-6.5.5-8 2z"/><path d="M12 6.5v14"/>',
     timer:   '<circle cx="12" cy="13.5" r="7.5"/><path d="M12 9.5v4l2.5 1.5M9.5 2.5h5M12 2.5V6"/>',
     list:    '<path d="M9 6.5h11M9 12h11M9 17.5h11"/><path d="M3.5 6.5l1.2 1.2L6.8 5.6M3.5 12l1.2 1.2 2.1-2.1M3.5 17.5l1.2 1.2 2.1-2.1"/>',
   };
@@ -377,18 +400,19 @@
       </div>
       ${T.next.length ? `<div class="tlist">${T.next.map((t) => `<div class="titem"><i></i><span>${esc(t.title)}</span>${t.star ? '<b class="tstar">★</b>' : ""}${todoWhen(t.due)}</div>`).join("")}${T.open > T.next.length ? `<div class="tmore">+ ${T.open - T.next.length} more</div>` : ""}</div>` : ""}
     </a>`;
-    // Du'as: Hisnul Muslim collection + your saved du'as
-    const savedN = LifeDuas.saved().length;
-    html += `<a class="widecard glass press rise" style="--i:6" href="apps/duas/">
-      ${chip("hands", ["#6F9BFF", "#5B4FC9"])}<div class="meta"><div class="m-name">Du'as</div><div class="m-sub">${savedN ? `${savedN} saved · Hisnul Muslim` : "Hisnul Muslim collection"}</div></div>
-      <svg class="wchev" viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 5l7 7-7 7"/></svg></a>`;
+    // Quran (reading tracker) and Du'as side by side
+    const savedN = LifeDuas.saved().length, qs = LifeQuran.status();
+    html += `<div class="duo">
+      <a class="half glass press rise" style="--i:6" href="apps/quran/">${chip("quran", ["#8B83F0", "#2B4FB8"])}<div class="meta"><div class="m-name">Quran</div><div class="m-sub">${qs.readToday >= qs.target ? "Today done ✓" : `${qs.readToday} / ${qs.target} pages`}</div></div></a>
+      <a class="half glass press rise" style="--i:7" href="apps/duas/">${chip("hands", ["#6F9BFF", "#5B4FC9"])}<div class="meta"><div class="m-name">Du'as</div><div class="m-sub">${savedN ? `${savedN} saved` : "Hisnul Muslim"}</div></div></a>
+    </div>`;
     // Three small apps side by side: Focus, Prayer, Qibla
     const mini = (href, icon, colors, name, id, i) => `<a class="mini glass press rise" style="--i:${i}" href="${href}">
       ${chip(icon, colors)}<div><div class="m-name">${name}</div><div class="m-sub" id="${id}">&nbsp;</div></div></a>`;
     html += `<div class="minis">
-      ${mini("apps/focus/", "timer", ["#8B83F0", "#2B4FB8"], "Focus", "focusSub", 7)}
-      ${mini("apps/prayer/", "moon", ["#6F9BFF", "#2B4FB8"], "Prayer", "prayerSub", 8)}
-      ${mini("apps/qibla/", "compass", ["#A79BF7", "#5B4FC9"], "Qibla", "qiblaSub", 9)}
+      ${mini("apps/focus/", "timer", ["#8B83F0", "#2B4FB8"], "Focus", "focusSub", 8)}
+      ${mini("apps/prayer/", "moon", ["#6F9BFF", "#2B4FB8"], "Prayer", "prayerSub", 9)}
+      ${mini("apps/qibla/", "compass", ["#A79BF7", "#5B4FC9"], "Qibla", "qiblaSub", 10)}
     </div>`;
     APPS.forEach((app, i) => {
       const ready = app.status === "ready";
@@ -396,10 +420,35 @@
         ${chip(app.icon, app.color)}<div><div class="t-name">${esc(app.name)}</div><div class="t-sub">${ready ? "Open" : "Coming soon"}</div></div></${ready ? "a" : "button"}>`;
     });
     $("#bento").innerHTML = html;
-    $("#count").textContent = `${6 + APPS.length} apps`;
+    $("#count").textContent = `${7 + APPS.length} apps`;
     $("#bento").dataset.pct = pct;
     drawMinis();
   }
+
+  /* ---------- Today: next prayer, Hifz revision, Quran pages, to-dos due ---------- */
+  function drawToday() {
+    const k = dayKey(), cells = [];
+    const until = (ms) => { const m = Math.max(0, Math.round(ms / 60000)); return m < 60 ? `in ${m} min` : `in ${Math.floor(m / 60)} h ${m % 60 ? (m % 60) + " min" : ""}`.trim(); };
+    // Next prayer
+    const loc = LifePrayer.savedLocation();
+    if (loc) {
+      const set = store.get("prayer.v1") || {}, { next } = LifePrayer.around(loc, { method: set.method || "MWL", asr: set.asr || "standard" });
+      cells.push({ href: "apps/prayer/", icon: "moon", label: "Next prayer", value: `${next.en} ${LifePrayer.timeStr(next.at)}`, sub: until(next.at - new Date()) });
+    } else cells.push({ href: "apps/prayer/", icon: "moon", label: "Next prayer", value: "Set up", sub: "Allow your location" });
+    // Hifz revision (from the summary Hifz saves; only valid for today)
+    const hs = store.get("hifz.summary");
+    if (hs && hs.day === k && hs.rev && hs.rev.total) cells.push({ href: "apps/hifz/", icon: "book", label: "Revision", value: hs.rev.done >= hs.rev.total ? "Done ✓" : `${hs.rev.done} / ${hs.rev.total}`, sub: hs.rev.done >= hs.rev.total ? "Masha'Allah" : "sections today", done: hs.rev.done >= hs.rev.total });
+    else cells.push({ href: "apps/hifz/", icon: "book", label: "Revision", value: hs && hs.day === k ? "Nothing due" : "Open Hifz", sub: hs && hs.day === k ? "for today" : "to see today's plan" });
+    // Quran reading
+    const qs = LifeQuran.status();
+    cells.push({ href: "apps/quran/", icon: "quran", label: "Quran", value: qs.readToday >= qs.target ? "Done ✓" : `${qs.readToday} / ${qs.target}`, sub: qs.readToday >= qs.target ? `${qs.readToday} pages read` : "pages today", done: qs.readToday >= qs.target });
+    // To-dos due today (and overdue)
+    const T = readTodos();
+    cells.push({ href: "apps/todos/", icon: "list", label: "To-Do's", value: T.due ? `${T.due} due` : "All clear", sub: T.due ? "today" : T.open ? `${T.open} open` : "nothing to do", done: !T.due });
+    $("#tgrid").innerHTML = cells.map((c) => `<a class="tcell press" href="${c.href}"><div class="tl">${svg(c.icon)}${c.label}</div><div class="tv ${c.done ? "done" : ""}">${esc(c.value)}</div><div class="ts">${esc(c.sub)}</div></a>`).join("");
+  }
+  setInterval(drawToday, 30000);
+  document.addEventListener("visibilitychange", () => { if (!document.hidden) drawToday(); });
 
   /* ---------- Small app info: Focus timer, next prayer, qibla direction ---------- */
   function drawMinis() {
@@ -524,7 +573,7 @@
     setTimeout(finish, 2300);
   }
 
-  renderHeader(); renderApps(); renderDua();
+  renderHeader(); renderApps(); drawToday(); renderDua();
   playSplash(false);
   if ("serviceWorker" in navigator) navigator.serviceWorker.register("sw.js").catch(() => {});
 </script>
