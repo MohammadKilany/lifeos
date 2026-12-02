@@ -102,6 +102,21 @@
   .numrow { display: flex; gap: var(--s2); }
   .numrow input { flex: 1; height: 50px; border-radius: 14px; border: 1px solid var(--line); background: rgba(255,255,255,.06); padding: 0 var(--s4); font-size: 18px; outline: none; -webkit-user-select: text; user-select: text; }
   .numrow button { flex: 0 0 auto; padding: 0 var(--s5); height: 50px; border-radius: 14px; font-weight: 600; background: linear-gradient(145deg, var(--accent-1), var(--accent-2)); }
+  .iconbtn.tjon { background: rgba(139,131,240,.16); border-color: rgba(139,131,240,.35); }
+  .iconbtn.tjon svg { stroke: var(--accent); }
+  .legend { display: grid; gap: var(--s2); margin-top: var(--s1); }
+  .lgroup { font-size: 12px; font-weight: 700; letter-spacing: .6px; color: var(--muted); text-transform: uppercase; margin: var(--s5) var(--s1) 0; }
+  .lrow { display: flex; gap: var(--s3); align-items: flex-start; padding: 14px var(--s4); border-radius: 16px; background: rgba(255,255,255,.05); }
+  .lrow .dot { width: 12px; height: 12px; border-radius: 50%; flex: none; margin-top: 4px; }
+  .lrow .mid { flex: 1; min-width: 0; display: grid; gap: var(--s1); }
+  .lrow .t { font-size: 15px; font-weight: 600; line-height: 20px; }
+  .lrow > .ar { font-size: 20px; line-height: 1.8; flex: none; align-self: center; max-width: 40%; text-align: left; }
+  .lrow .s { font-size: 13px; color: var(--muted); line-height: 1.4; }
+  .switchrow { display: flex; align-items: center; justify-content: space-between; gap: var(--s4); padding: var(--s3) var(--s4); border-radius: 16px; background: rgba(255,255,255,.06); font-size: 16px; font-weight: 500; }
+  .switch { width: 51px; height: 31px; border-radius: 999px; background: rgba(255,255,255,.16); position: relative; transition: background .2s; flex: none; }
+  .switch::after { content: ""; position: absolute; top: 2px; left: 2px; width: 27px; height: 27px; border-radius: 50%; background: #fff; transition: transform .2s cubic-bezier(.2,.8,.2,1); }
+  .switch.on { background: var(--accent-1); }
+  .switch.on::after { transform: translateX(20px); }
   .toast { position: fixed; left: 50%; top: calc(env(safe-area-inset-top) + 14px); transform: translate(-50%, -20px); opacity: 0; pointer-events: none; z-index: 30;
     padding: 11px 16px; border-radius: 16px; font-size: 14px; font-weight: 500; background: rgba(44,44,48,.94); border: 1px solid var(--line); transition: opacity .2s, transform .25s; white-space: nowrap; }
   .toast.show { opacity: 1; transform: translate(-50%, 0); }
@@ -115,6 +130,7 @@
 <div class="toast" id="toast"></div>
 
 <script src="../../shared/quran.js?v=2"></script>
+<script src="../../shared/tajweed.js?v=1"></script>
 <script>
 const $ = (s) => document.querySelector(s);
 const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
@@ -123,6 +139,7 @@ const Q = LifeQuran;
 let ST = Q.load();
 let tt; const toast = (m) => { $("#toast").textContent = m; $("#toast").classList.add("show"); clearTimeout(tt); tt = setTimeout(() => $("#toast").classList.remove("show"), 1800); };
 const svg = (p, sw = 2) => `<svg viewBox="0 0 24 24" fill="none" stroke-width="${sw}" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${p}</svg>`;
+const INFO = '<circle cx="12" cy="12" r="9"/><path d="M12 11v5.5M12 7.6v.1"/>';
 const BACK = '<path d="M15 5l-7 7 7 7"/>', SLIDERS = '<path d="M4 7h10M18 7h2M4 17h4M12 17h8"/><circle cx="16" cy="7" r="2"/><circle cx="10" cy="17" r="2"/>';
 
 /* ---------- Home of the app ---------- */
@@ -171,8 +188,9 @@ function weekPages() { let t = 0; for (let i = 0; i < 7; i++) t += ST.log[Q.addD
 // "سُورَةُ ٱلنَّاسِ" → "ٱلنَّاسِ", matching the surah titles in Hifz
 const surahAr = (name) => { const w = name.split(" "); return w.length > 1 && bare(w[0]) === "سورة" ? w.slice(1).join(" ") : name; };
 let RP = null, shownAt = 0;
-async function fetchPage(n) {
-  const url = `https://api.alquran.cloud/v1/page/${n}/quran-uthmani`;
+const tajweedOn = () => ST.tajweed !== false; // colors are on unless you turn them off
+async function fetchPage(n, edition = "quran-uthmani") {
+  const url = `https://api.alquran.cloud/v1/page/${n}/${edition}`;
   let cache = null;
   try { cache = await caches.open("quran-text-v1"); const hit = await cache.match(url); if (hit) return (await hit.json()).data.ayahs; } catch {}
   const res = await fetch(url); if (!res.ok) throw new Error(res.status);
@@ -185,22 +203,25 @@ async function openPage(n) {
   $("#reader").innerHTML = `<div class="page"><div class="loading"><div class="spin"></div>Loading page ${RP}…</div></div>`;
   $("#reader").classList.add("open"); $("#reader").scrollTop = 0;
   try {
-    const ayahs = await fetchPage(RP); if (RP !== n) return;
+    const colors = tajweedOn();
+    const [ayahs, tj] = await Promise.all([fetchPage(RP), colors ? fetchPage(RP, "quran-tajweed").catch(() => null) : null]);
+    if (RP !== n) return;
     let html = "";
-    for (const a of ayahs) {
-      let text = a.text.replace(/^﻿/, "");
+    ayahs.forEach((a, ai) => {
+      // Words of the ayah: tajweed-colored pieces when colors are on, plain text otherwise
+      let w = colors && tj?.[ai]?.number === a.number ? LifeTajweed.words(tj[ai].text) : a.text.replace(/^\uFEFF/, "").split(" ").map((t) => [[null, t]]);
       if (a.numberInSurah === 1) {
         // Surah heading; the Bismillah sits in the first ayah's text in this edition (except Al-Fatiha, where it is ayah 1)
-        const w = text.split(" ");
         let bism = false;
-        if (a.surah.number !== 1 && a.surah.number !== 9 && w.length > 4 && w.slice(0, 4).map(bare).join(" ") === "بسم ٱلله ٱلرحمن ٱلرحيم") { text = w.slice(4).join(" "); bism = true; }
+        if (a.surah.number !== 1 && a.surah.number !== 9 && w.length > 4 && w.slice(0, 4).map((x) => bare(LifeTajweed.plain(x))).join(" ") === "بسم ٱلله ٱلرحمن ٱلرحيم") { w = w.slice(4); bism = true; }
         html += `</div><div class="shead"><div class="name ar">${esc(surahAr(a.surah.name))}</div><div class="s">${esc(a.surah.englishName)} · ${esc(a.surah.englishNameTranslation)}<br>Juz ${a.juz} · ${a.surah.numberOfAyahs} ayat</div>${bism ? `<div class="bism ar">بِسْمِ ٱللَّهِ ٱلرَّحْمَٰنِ ٱلرَّحِيمِ</div>` : ""}</div><div class="mushaf ar">`;
       }
-      html += `${esc(text)} <span class="mk">${arNum(a.numberInSurah)}</span> `;
-    }
+      html += `${w.map((x) => LifeTajweed.wordHtml(x, esc)).join(" ")} <span class="mk">${arNum(a.numberInSurah)}</span> `;
+    });
     const first = ayahs[0];
     $("#reader").innerHTML = `<div class="page">
-      <div class="topbar"><button class="back" id="rBack">${svg(BACK, 2.2)}Quran</button></div>
+      <div class="topbar"><button class="back" id="rBack">${svg(BACK, 2.2)}Quran</button>
+        <button class="iconbtn ${colors ? "tjon" : ""}" id="rTajweed" aria-label="Tajweed colors and legend">${svg(INFO)}</button></div>
       <div class="rmeta"><b>Page ${RP}</b> · Juz ${first.juz} · ${esc(first.surah.englishName)}</div>
       <div class="mushaf ar">${html}</div></div>
       <div class="rnav"><button id="pPrev" ${RP <= 1 ? "disabled" : ""}>Previous</button><button class="next" id="pNext">${RP >= Q.PAGES ? "Finish khatm" : "Next page"}</button></div>`;
@@ -238,6 +259,21 @@ function goalSheet() {
     if (e.target.closest("#restart") && confirm("Start a new khatm from page 1? Your completed khatms and streak stay.")) { ST.page = 1; ST.start = Q.dayKey(); Q.save(ST); closeSheet(); render(); }
   };
 }
+function legendSheet() {
+  const groups = LifeTajweed.GROUPS.map((g) => `<div class="lgroup">${esc(g.group)}</div>` + g.rules.map((r) => `
+    <div class="lrow"><span class="dot" style="background:${r.color}"></span>
+      <div class="mid"><div class="t">${esc(r.en)}</div><div class="s">${esc(r.tip)}</div></div>
+      <span class="ar" style="color:${r.color}">${esc(r.ar)}</span></div>`).join("")).join("");
+  sheet(`<h3>Tajweed colors</h3><p>Colored letters show where a tajweed rule applies. Uncolored text is read normally.</p>
+    <div class="switchrow"><span>Show tajweed colors</span><button class="switch ${tajweedOn() ? "on" : ""}" id="tjSwitch" role="switch" aria-checked="${tajweedOn()}" aria-label="Show tajweed colors"></button></div>
+    <div class="legend">${groups}</div>`);
+  $("#sheet").onclick = (e) => {
+    if (!e.target.closest("#tjSwitch")) return;
+    ST = Q.load(); ST.tajweed = !tajweedOn(); Q.save(ST);
+    const sw = $("#tjSwitch"); sw.classList.toggle("on", tajweedOn()); sw.setAttribute("aria-checked", tajweedOn());
+    const y = $("#reader").scrollTop; openPage(RP).then(() => { $("#reader").scrollTop = y; });
+  };
+}
 function mushafSheet() {
   sheet(`<h3>Read in your mushaf?</h3><p>Enter the page you've reached. Everything before it counts as read today.</p>
     <div class="numrow"><input id="pg" type="number" inputmode="numeric" min="${ST.page}" max="${Q.PAGES}" placeholder="Page (now ${ST.page})"><button id="pgSave">Save</button></div>`);
@@ -256,6 +292,7 @@ document.addEventListener("click", (e) => {
   if (e.target.closest("#goalBtn")) return goalSheet();
   if (e.target.closest("#mushafBtn")) return mushafSheet();
   if (e.target.closest("#rBack")) return closeReader();
+  if (e.target.closest("#rTajweed")) return legendSheet();
   if (e.target.closest("#pNext")) return nextPage();
   if (e.target.closest("#pPrev")) return openPage(RP - 1);
 });
