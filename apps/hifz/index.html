@@ -893,7 +893,9 @@ async function openSection(key, range) {
     if (from <= to && (from !== x.from || to !== x.to)) x = { ...x, from, to, len: to - from + 1, whole: false };
   }
   stopAudio();
-  R = { x, mode: "read", shown: new Set() };
+  // Memorized sections are for revision: open straight in Test (words hidden), with no mode switch.
+  const revising = status(x) === "done";
+  R = { x, mode: revising ? "test" : "read", shown: new Set(), revising };
   $("#reader").innerHTML = `<div class="page"><div class="loading"><div class="spin"></div>Loading…</div></div>`;
   $("#reader").scrollTop = 0;
   requestAnimationFrame(() => $("#reader").classList.add("open"));
@@ -943,9 +945,9 @@ function drawReader() {
     </div>
     <div class="rhead"><div class="ar">${esc(x.ar)}</div>
       <div class="s">${esc(x.en)} · ${esc(x.tr)}<br>Juz ${x.j} · ${x.whole ? `${x.len} ayat` : `Ayat ${x.from}–${x.to}`} · ${memIn(x)}/${x.len} memorized</div></div>
-    <div class="seg glass">
+    ${R.revising ? "" : `<div class="seg glass">
       ${[["read", "Read"], ["first", "First word"], ["test", "Test"]].map(([k, l]) => `<button data-m="${k}" class="${R.mode === k ? "on" : ""}">${l}</button>`).join("")}
-    </div>
+    </div>`}
     ${showBasmala ? `<div class="basmala ar">بِسْمِ ٱللَّهِ ٱلرَّحْمَٰنِ ٱلرَّحِيمِ</div>` : `<div style="height:var(--s5)"></div>`}
     <div class="mushaf ar" id="mushaf">${html}</div>
     <p class="hint">${R.rc?.result ? "Green: correct · orange: a different word (what you said is shown small) · red: skipped."
@@ -1119,7 +1121,7 @@ async function reciteDone() {
     document.querySelector(".rc-wrong, .rc-missing")?.scrollIntoView({ block: "center", behavior: "smooth" });
   } catch { rc.phase = "error"; drawPlayer(); }
 }
-function reciteClose() { clearInterval(rcTimer); micStop(); if (R) { R.rc = null; R.shown.clear(); drawReader(); } }
+function reciteClose() { clearInterval(rcTimer); micStop(); if (R) { R.rc = null; R.shown.clear(); if (R.revising) R.mode = "test"; drawReader(); } }
 function updateReciteClock() {
   const el = $("#rcClock"); if (!el || !R?.rc) return;
   const s = Math.floor((Date.now() - R.rc.t0) / 1000); el.textContent = `${Math.floor(s / 60)}:${String(s % 60).padStart(2, "0")}`;
