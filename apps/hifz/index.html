@@ -886,7 +886,7 @@ function juzSheet() {
 /* ---------- Reader ---------- */
 let R = null; // { x, mode, shown:Set }
 /* range "from-to" (optional) narrows the section, e.g. to just the ayat in a homework. */
-async function openSection(key, range) {
+async function openSection(key, range, replace = false) {
   let x = secByKey(key); if (!x) return;
   if (range) {
     const [a, b] = range.split("-").map(Number), from = Math.max(x.from, a), to = Math.min(x.to, b);
@@ -899,7 +899,7 @@ async function openSection(key, range) {
   $("#reader").innerHTML = `<div class="page"><div class="loading"><div class="spin"></div>Loading…</div></div>`;
   $("#reader").scrollTop = 0;
   requestAnimationFrame(() => $("#reader").classList.add("open"));
-  history.pushState({ r: key }, "");
+  if (replace) history.replaceState({ r: key }, ""); else history.pushState({ r: key }, "");
   try { await loadJuz(x.j); if (R?.x === x) drawReader(); }
   catch { $("#reader").innerHTML = `<div class="page"><div class="empty glass" style="margin-top:60px"><b>Couldn't load this juz</b>Connect to the internet once so it can be saved on your phone.<br><br><button class="chip on" onclick="history.back()">Go back</button></div></div>`; }
 }
@@ -1140,6 +1140,11 @@ function drawReciteBar() {
       <div class="pactions"><button id="rcClose">Close</button><button class="primary" id="rcAgain">Try again</button></div>`;
   else if (rc.phase === "empty") html = `<div class="rcbar"><div class="rcinfo"><b>Didn't catch that</b><span>Recite a little louder, close to the phone.</span></div></div>
       <div class="pactions"><button id="rcClose">Close</button><button class="primary" id="rcAgain">Try again</button></div>`;
+  else if (rc.phase === "saved") {
+    const left = dueSections().length;
+    html = `<div class="rcbar"><span class="rcbadge good">✓</span><div class="rcinfo"><b>${rc.weak ? "Saved. It'll come back tomorrow" : "Revision saved"}</b><span>${rc.next ? `${left} left today · next: ${esc(secLabel(rc.next))}` : "That's all of today's revision. Masha'Allah!"}</span></div></div>
+      <div class="pactions"><button id="rcClose">${rc.next ? "Close" : "Done"}</button>${rc.next ? `<button class="primary" id="rcNext">Next revision</button>` : ""}</div>`;
+  }
   else {
     const o = rc.summary, issues = o.wrong + o.missing;
     const title = issues ? [o.wrong && `${o.wrong} different`, o.missing && `${o.missing} skipped`].filter(Boolean).join(" · ") : "No mistakes. Masha'Allah!";
@@ -1333,8 +1338,11 @@ $("#player").addEventListener("click", (e) => {
   const rr = e.target.closest("[data-rcrate]");
   if (rr && R.rc) {
     const rate = rr.dataset.rcrate; logRevision(R.x, rate);
-    toast(rate === "weak" ? "Saved. It'll come back tomorrow" : "Revision saved"); reciteClose(); return;
+    // Show what's next instead of closing, so you can go straight on to the next revision.
+    R.rc.phase = "saved"; R.rc.weak = rate === "weak"; R.rc.next = dueSections().find((y) => y.key !== R.x.key) || null;
+    drawPlayer(); return;
   }
+  if (e.target.closest("#rcNext")) { const nx = R.rc?.next; if (nx) { R.rc = null; openSection(nx.key, null, true); } return; }
   if (e.target.closest("#rcDone")) return reciteDone();
   if (e.target.closest("#rcCancel") || e.target.closest("#rcClose")) return reciteClose();
   if (e.target.closest("#rcAgain")) { const rv = R.rc?.revise; reciteClose(); return reciteStart(rv); }
