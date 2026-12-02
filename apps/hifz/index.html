@@ -788,7 +788,8 @@ function buildPool(j) {
 }
 
 /* ---------- Views ---------- */
-let TAB = "today";
+// Opening Hifz with #revision (e.g. from the home screen's Today card) goes straight to the Revision tab.
+let TAB = ["today", "revision", "surahs"].includes(location.hash.slice(1)) ? location.hash.slice(1) : "today";
 function render() {
   document.querySelectorAll("#tabbar button").forEach((b) => b.classList.toggle("on", b.dataset.tab === TAB));
   $("#view").innerHTML = TAB === "today" ? viewToday() : TAB === "revision" ? viewRevision() : viewSurahs();
@@ -1360,7 +1361,7 @@ document.addEventListener("click", (e) => {
   if (e.target.closest("[data-hwadd]")) return hwSheet();
   const hwe = e.target.closest("[data-hwedit]"); if (hwe) return hwSheet(hwe.dataset.hwedit);
   const open = e.target.closest("[data-open]"); if (open && !e.target.closest("#reader")) return openSection(open.dataset.open, open.dataset.range);
-  const tab = e.target.closest("[data-tab]"); if (tab) { TAB = tab.dataset.tab; render(); window.scrollTo({ top: 0 }); return; }
+  const tab = e.target.closest("[data-tab]"); if (tab) { TAB = tab.dataset.tab; history.replaceState(history.state, "", "#" + TAB); render(); window.scrollTo({ top: 0 }); return; }
   const f = e.target.closest("[data-f]"); if (f) { FILTER = f.dataset.f; render(); return; }
 });
 $("#settingsBtn").onclick = settingsSheet;

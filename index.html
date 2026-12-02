@@ -437,8 +437,8 @@
     } else cells.push({ href: "apps/prayer/", icon: "moon", label: "Next prayer", value: "Set up", sub: "Allow your location" });
     // Hifz revision (from the summary Hifz saves; only valid for today)
     const hs = store.get("hifz.summary");
-    if (hs && hs.day === k && hs.rev && hs.rev.total) cells.push({ href: "apps/hifz/", icon: "book", label: "Revision", value: hs.rev.done >= hs.rev.total ? "Done ✓" : `${hs.rev.done} / ${hs.rev.total}`, sub: hs.rev.done >= hs.rev.total ? "Masha'Allah" : "sections today", done: hs.rev.done >= hs.rev.total });
-    else cells.push({ href: "apps/hifz/", icon: "book", label: "Revision", value: hs && hs.day === k ? "Nothing due" : "Open Hifz", sub: hs && hs.day === k ? "for today" : "to see today's plan" });
+    if (hs && hs.day === k && hs.rev && hs.rev.total) cells.push({ href: "apps/hifz/#revision", icon: "book", label: "Revision", value: hs.rev.done >= hs.rev.total ? "Done ✓" : `${hs.rev.done} / ${hs.rev.total}`, sub: hs.rev.done >= hs.rev.total ? "Masha'Allah" : "sections today", done: hs.rev.done >= hs.rev.total });
+    else cells.push({ href: "apps/hifz/#revision", icon: "book", label: "Revision", value: hs && hs.day === k ? "Nothing due" : "Open Hifz", sub: hs && hs.day === k ? "for today" : "to see today's plan" });
     // Quran reading
     const qs = LifeQuran.status();
     cells.push({ href: "apps/quran/", icon: "quran", label: "Quran", value: qs.readToday >= qs.target ? "Done ✓" : `${qs.readToday} / ${qs.target}`, sub: qs.readToday >= qs.target ? `${qs.readToday} pages read` : "pages today", done: qs.readToday >= qs.target });
