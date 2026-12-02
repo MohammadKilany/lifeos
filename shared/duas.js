@@ -21,6 +21,9 @@
     return parse(text);
   }
   const https = (u) => (u || "").replace(/^http:/, "https:");
+  // Display only: drop the outer (( )) / ( ) quote brackets the book wraps whole du'as in. The words are untouched.
+  const unwrapAr = (t) => /^\(\(/.test(t) && /\)\)\.?$/.test(t) && t.indexOf("((", 2) < 0 ? t.replace(/^\(\(\s*/, "").replace(/\s*\)\)(\.?)$/, "$1") : t;
+  const unwrapEn = (t) => /^\(/.test(t) && /\)\.?$/.test(t) && t.slice(1, -1).indexOf("(") < 0 ? t.replace(/^\(\s*/, "").replace(/\s*\)(\.?)$/, "$1") : t;
 
   /* All topics: [{ id, title, titleAr }] */
   async function topics() {
@@ -33,8 +36,8 @@
     const d = await fetchJson(`${API}/en/${id}.json`), title = Object.keys(d)[0];
     return Object.values(d)[0].map((x) => ({
       id: +x.ID, topic: +id, topicTitle: title.trim().replace(/^./, (m) => m.toUpperCase()),
-      ar: (x.ARABIC_TEXT || "").trim(), translit: (x.LANGUAGE_ARABIC_TRANSLATED_TEXT || "").trim(),
-      en: (x.TRANSLATED_TEXT || "").trim(), repeat: +x.REPEAT || 1, audio: https(x.AUDIO),
+      ar: unwrapAr((x.ARABIC_TEXT || "").trim()), translit: unwrapEn((x.LANGUAGE_ARABIC_TRANSLATED_TEXT || "").trim()),
+      en: unwrapEn((x.TRANSLATED_TEXT || "").trim()), repeat: +x.REPEAT || 1, audio: https(x.AUDIO),
     }));
   }
   const hash = (s) => { let h = 0; for (const c of s) h = (h * 31 + c.charCodeAt(0)) >>> 0; return h; };
