@@ -63,9 +63,44 @@
     }
     return out;
   }
+  /* The tajweed edition spells some words differently from the standard Uthmani text (it was made for another font:
+     e.g. ٲ where the mushaf has a small dagger alif, or ٱلْأَخِرَةِ for ٱلْءَاخِرَةِ). So the letters shown always come
+     from the Uthmani text, and only the colors are taken from the tajweed edition: the two are lined up character
+     by character (longest common subsequence) and each Uthmani character gets the color of the one it matches.
+     Returns words in the same form as words(). */
+  const KEYMAP = { "\u0672": "\u0670", "\u06DF": "\u0652" }; // same mark, different code in the two texts
+  const isMark = (ch) => /[\u064B-\u065F\u0670\u06D6-\u06ED]/.test(ch);
+  function colorize(uth, tjText) {
+    const U = [...uth.replace(/^\uFEFF/, "")];
+    const T = [], TC = [], re = /\[([a-z])(?::\d+)?\[([^\]]*)\]/g;
+    let last = 0, m;
+    const add = (code, t) => { for (const ch of t) { if (ch === "\u0640" || ch === "\u200C" || ch === "\uFEFF") continue; T.push(KEYMAP[ch] || ch); TC.push(code); } };
+    while ((m = re.exec(tjText))) { add(null, tjText.slice(last, m.index)); add(m[1], m[2]); last = re.lastIndex; }
+    add(null, tjText.slice(last));
+    const n = U.length, k = T.length, W = k + 1, L = new Uint16Array((n + 1) * W);
+    for (let i = n - 1; i >= 0; i--) for (let j = k - 1; j >= 0; j--)
+      L[i * W + j] = (KEYMAP[U[i]] || U[i]) === T[j] ? L[(i + 1) * W + j + 1] + 1 : Math.max(L[(i + 1) * W + j], L[i * W + j + 1]);
+    const col = new Array(n).fill(undefined);
+    for (let i = 0, j = 0; i < n && j < k;) {
+      if ((KEYMAP[U[i]] || U[i]) === T[j]) { col[i] = TC[j]; i++; j++; }
+      else if (L[(i + 1) * W + j] >= L[i * W + j + 1]) i++; else j++;
+    }
+    // Characters only the Uthmani text has: a mark takes its letter's color; a letter takes its neighbors' color when both agree.
+    for (let i = 0; i < n; i++) if (col[i] === undefined) {
+      if (isMark(U[i])) { let b = i - 1; while (b >= 0 && isMark(U[b])) b--; col[i] = b >= 0 ? col[b] ?? null : null; }
+      else { const p = col[i - 1] ?? null; let q = i + 1; while (q < n && col[q] === undefined) q++; col[i] = p && q < n && col[q] === p ? p : null; }
+    }
+    const out = [[]];
+    U.forEach((ch, i) => {
+      if (ch === " ") { out.push([]); return; }
+      const w = out[out.length - 1], c = col[i] || null, lastSeg = w[w.length - 1];
+      if (lastSeg && lastSeg[0] === c) lastSeg[1] += ch; else w.push([c, ch]);
+    });
+    return out.filter((w) => w.length);
+  }
   const plain = (w) => w.map((s) => s[1]).join("");
   /* One word as HTML, colored pieces wrapped in spans. esc escapes text for HTML. */
   const wordHtml = (w, esc) => w.map(([c, t]) => c && RULES[c] ? `<span class="tj" style="color:${RULES[c].color}">${esc(t)}</span>` : esc(t)).join("");
 
-  global.LifeTajweed = { GROUPS, RULES, words, plain, wordHtml };
+  global.LifeTajweed = { GROUPS, RULES, words, colorize, plain, wordHtml };
 })(window);

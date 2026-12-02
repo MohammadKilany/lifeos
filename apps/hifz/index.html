@@ -304,7 +304,7 @@
 <div class="sheet" id="sheet"></div>
 <div class="toast" id="toast"></div>
 
-<script src="../../shared/tajweed.js?v=1"></script>
+<script src="../../shared/tajweed.js?v=2"></script>
 <script>
 /* ---------- Constants ---------- */
 const META_URL = "https://api.alquran.cloud/v1/meta";
@@ -703,9 +703,8 @@ function attachTajweed(map, ayahs) {
   for (const a of ayahs) {
     const n = a.surah.number, k = a.numberInSurah, plain = map[n]?.[k];
     if (!plain) continue;
-    let w = tajweedWords(a.text);
-    const flat = (x) => x.map((s) => s[1]).join("");
-    if (k === 1 && n !== 1 && w.length > 4 && w.slice(0, 4).map((x) => bare(flat(x))).join(" ") === "بسم ٱلله ٱلرحمن ٱلرحيم") w = w.slice(4);
+    // The letters always come from the Uthmani text; only the colors come from the tajweed edition.
+    const w = LifeTajweed.colorize(plain.words.join(" "), a.text);
     if (w.length === plain.words.length) plain.tw = w; // only use colors when the words line up exactly
   }
 }
