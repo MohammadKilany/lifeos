@@ -120,6 +120,18 @@
   .row .ar { font-size: 22px; line-height: 1.5; flex: none; }
   .empty { text-align: center; color: var(--muted); font-size: 14px; padding: var(--s6) var(--s4); }
   .rnav .pg { flex: 0 0 auto; min-width: 84px; font-variant-numeric: tabular-nums; }
+  .rnav .nb { flex: 1; padding: 0 6px; }
+  .rnav .play { flex: none; width: 50px; padding: 0; display: grid; place-items: center; background: linear-gradient(145deg, var(--accent-1), var(--accent-2)); }
+  .rnav .play svg { width: 22px; height: 22px; fill: #fff; stroke: none; }
+  .rnav .next { flex: 1; background: rgba(255,255,255,.08); }
+  .ay { border-radius: 8px; transition: background .2s; -webkit-box-decoration-break: clone; box-decoration-break: clone; }
+  .ay.playing { background: rgba(139,131,240,.18); }
+  .mk { cursor: pointer; }
+  .tbtns { display: flex; gap: var(--s2); }
+  .rlist { display: grid; gap: var(--s2); }
+  .ropt { display: flex; align-items: center; justify-content: space-between; padding: 14px var(--s4); border-radius: 16px; background: rgba(255,255,255,.05); font-size: 16px; font-weight: 500; text-align: left; }
+  .ropt.on { background: var(--soft); color: var(--accent); }
+  .ropt .ck { width: 20px; height: 20px; stroke: var(--accent); }
   .rnav button:disabled { opacity: .35; }
   .pgin { width: 100%; height: 50px; border-radius: 14px; border: 1px solid var(--line); background: rgba(255,255,255,.06); padding: 0 var(--s4); font-size: 18px; outline: none; -webkit-user-select: text; user-select: text; }
   .sheet .btn { height: 50px; border-radius: 14px; font-size: 16px; font-weight: 600; width: 100%; background: linear-gradient(145deg, var(--accent-1), var(--accent-2)); }
@@ -143,13 +155,19 @@ const $ = (s) => document.querySelector(s);
 const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 const arNum = (n) => String(n).replace(/\d/g, (d) => "٠١٢٣٤٥٦٧٨٩"[d]);
 const PAGES = 604, KEY = "mushaf.v1", META_KEY = "mushaf.meta.v1";
-const load = () => { let s; try { s = JSON.parse(localStorage.getItem(KEY)); } catch {} return Object.assign({ page: 0, tajweed: true }, s || {}); };
+const load = () => { let s; try { s = JSON.parse(localStorage.getItem(KEY)); } catch {} return Object.assign({ page: 0, tajweed: true, reciter: "ar.alafasy" }, s || {}); };
 const save = () => { try { localStorage.setItem(KEY, JSON.stringify(ST)); } catch {} };
 let ST = load(), META = null, TAB = "surahs", QUERY = "";
 let tt; const toast = (m) => { $("#toast").textContent = m; $("#toast").classList.add("show"); clearTimeout(tt); tt = setTimeout(() => $("#toast").classList.remove("show"), 1800); };
 const svg = (p, sw = 2) => `<svg viewBox="0 0 24 24" fill="none" stroke-width="${sw}" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${p}</svg>`;
 const INFO = '<circle cx="12" cy="12" r="9"/><path d="M12 11v5.5M12 7.6v.1"/>';
 const BACK = '<path d="M15 5l-7 7 7 7"/>';
+const HEADPHONES = '<path d="M4 15v-3a8 8 0 0 1 16 0v3"/><rect x="3.5" y="14" width="4.5" height="6.5" rx="1.5"/><rect x="16" y="14" width="4.5" height="6.5" rx="1.5"/>';
+const PLAY = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5.5v13l11-6.5z"/></svg>';
+const PAUSE = '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="6.5" y="5" width="4" height="14" rx="1"/><rect x="13.5" y="5" width="4" height="14" rx="1"/></svg>';
+const RECITERS = [["ar.alafasy", "Mishary Alafasy"], ["ar.husary", "Mahmoud Al-Husary"], ["ar.husarymujawwad", "Al-Husary (mujawwad)"], ["ar.minshawi", "Muhammad Al-Minshawi"], ["ar.abdulbasitmurattal", "Abdul Basit (murattal)", 64], ["ar.abdurrahmaansudais", "Abdur-Rahman As-Sudais", 64], ["ar.mahermuaiqly", "Maher Al-Muaiqly"]];
+// Most reciters are on the CDN at 128 kbps; a few only at 64.
+const AUDIO_URL = (reciter, n) => `https://cdn.islamic.network/quran/audio/${RECITERS.find((r) => r[0] === reciter)?.[2] || 128}/${reciter}/${n}.mp3`;
 const bare = (x) => (x || "").replace(/[ً-ٰٟۖ-ۭ]/g, "");
 const surahAr = (name) => { const w = name.split(" "); return w.length > 1 && bare(w[0]) === "سورة" ? w.slice(1).join(" ") : name; };
 // Juz start pages in the 604-page Madani mushaf
@@ -213,7 +231,8 @@ async function fetchPage(n, edition = "quran-uthmani") {
   if (cache) { try { await cache.put(url, res.clone()); } catch {} }
   return (await res.json()).data.ayahs;
 }
-async function openPage(n, keepScroll = false) {
+async function openPage(n, keepScroll = false, autoplay = false) {
+  if (!keepScroll && !autoplay) stopAudio();
   RP = Math.max(1, Math.min(PAGES, n));
   ST.page = RP; save();
   if (!keepScroll) $("#reader").innerHTML = `<div class="page"><div class="loading"><div class="spin"></div>Loading page ${RP}…</div></div>`;
@@ -231,22 +250,65 @@ async function openPage(n, keepScroll = false) {
         if (bism && w.length > 4 && w.slice(0, 4).map((x) => bare(LifeTajweed.plain(x))).join(" ") === "بسم ٱلله ٱلرحمن ٱلرحيم") w = w.slice(4);
         html += `</div><div class="shead"><div class="name ar">${esc(surahAr(a.surah.name))}</div><div class="s">${esc(a.surah.englishName)} · ${esc(a.surah.englishNameTranslation)}<br>Juz ${a.juz} · ${a.surah.numberOfAyahs} ayat</div>${bism ? `<div class="bism ar">بِسْمِ ٱللَّهِ ٱلرَّحْمَٰنِ ٱلرَّحِيمِ</div>` : ""}</div><div class="mushaf ar">`;
       }
-      html += `${w.map((x) => LifeTajweed.wordHtml(x, esc)).join(" ")} <span class="mk">${arNum(a.numberInSurah)}</span> `;
+      html += `<span class="ay" data-i="${ai}">${w.map((x) => LifeTajweed.wordHtml(x, esc)).join(" ")} <span class="mk" data-i="${ai}">${arNum(a.numberInSurah)}</span></span> `;
     });
+    AU.list = ayahs.map((a) => ({ num: a.number, k: a.numberInSurah, s: a.surah.englishName }));
     const first = ayahs[0];
     $("#reader").innerHTML = `<div class="page">
       <div class="topbar"><button class="back" id="rBack">${svg(BACK, 2.2)}Quran</button>
-        <button class="iconbtn ${colors ? "tjon" : ""}" id="rTajweed" aria-label="Tajweed colors and legend">${svg(INFO)}</button></div>
+        <div class="tbtns"><button class="iconbtn" id="rReciter" aria-label="Choose the reciter">${svg(HEADPHONES)}</button>
+        <button class="iconbtn ${colors ? "tjon" : ""}" id="rTajweed" aria-label="Tajweed colors and legend">${svg(INFO)}</button></div></div>
       <div class="rmeta"><b>Page ${RP}</b> · Juz ${first.juz} · ${esc(first.surah.englishName)}</div>
       <div class="mushaf ar">${html}</div></div>
-      <div class="rnav"><button id="pPrev" ${RP <= 1 ? "disabled" : ""}>Previous</button><button class="pg" id="pGo" aria-label="Go to page">${RP} / ${PAGES}</button><button class="next" id="pNext" ${RP >= PAGES ? "disabled" : ""}>Next page</button></div>`;
+      <div class="rnav"><button class="play" id="pPlay" aria-label="Play recitation">${PLAY}</button><button class="nb" id="pPrev" ${RP <= 1 ? "disabled" : ""}>Previous</button><button class="pg" id="pGo" aria-label="Go to page">${RP} / ${PAGES}</button><button class="nb next" id="pNext" ${RP >= PAGES ? "disabled" : ""}>Next</button></div>`;
+    if (autoplay) playFrom(0); else drawPlay();
     // Save the next page ahead of time so turning the page is instant
     if (RP < PAGES) { fetchPage(RP + 1).catch(() => {}); if (colors) fetchPage(RP + 1, "quran-tajweed").catch(() => {}); }
   } catch {
     $("#reader").innerHTML = `<div class="page"><div class="topbar"><button class="back" id="rBack">${svg(BACK, 2.2)}Quran</button></div><div class="loading">Couldn't load this page. Check your connection.</div></div>`;
   }
 }
-function closeReader() { $("#reader").classList.remove("open"); RP = null; $("#main").innerHTML = ""; render(); }
+/* ---------- Recitation: plays the page ayah by ayah, then turns to the next page ---------- */
+const audio = new Audio(); audio.preload = "auto";
+const AU = { on: false, paused: false, i: 0, list: [] };
+function drawPlay() {
+  const b = $("#pPlay"); if (!b) return;
+  const playing = AU.on && !AU.paused;
+  b.innerHTML = playing ? PAUSE : PLAY; b.setAttribute("aria-label", playing ? "Pause" : "Play recitation");
+  document.querySelectorAll(".ay.playing").forEach((e) => e.classList.remove("playing"));
+  if (AU.on) { const el = document.querySelector(`.ay[data-i="${AU.i}"]`); if (el) { el.classList.add("playing"); if (!AU.paused) el.scrollIntoView({ block: "center", behavior: "smooth" }); } }
+}
+function playFrom(i) {
+  if (!AU.list[i]) return;
+  AU.on = true; AU.paused = false; AU.i = i;
+  audio.src = AUDIO_URL(ST.reciter, AU.list[i].num);
+  audio.play().catch(() => { toast("Couldn't play audio. Check your connection."); stopAudio(); });
+  drawPlay();
+  // Load the next ayah's audio ahead of time
+  const nx = AU.list[i + 1]; if (nx) fetch(AUDIO_URL(ST.reciter, nx.num), { mode: "no-cors" }).catch(() => {});
+}
+function stopAudio() { AU.on = false; AU.paused = false; audio.pause(); drawPlay(); }
+audio.addEventListener("ended", () => {
+  if (!AU.on) return;
+  if (AU.i + 1 < AU.list.length) return playFrom(AU.i + 1);
+  if (RP < PAGES) openPage(RP + 1, false, true); else stopAudio();
+});
+function togglePlay() {
+  if (!AU.on) return playFrom(0);
+  if (AU.paused) { AU.paused = false; audio.play().catch(() => {}); } else { AU.paused = true; audio.pause(); }
+  drawPlay();
+}
+function reciterSheet() {
+  sheet(`<h3>Reciter</h3><p>Tap play at the bottom to hear the page, or tap an ayah number to start from that ayah. It carries on to the next page by itself.</p>
+    <div class="rlist">${RECITERS.map(([id, name]) => `<button class="ropt ${ST.reciter === id ? "on" : ""}" data-rec="${id}">${esc(name)}${ST.reciter === id ? svg('<path d="M5 12.5l4.5 4.5L19 7.5"/>', 2.4).replace("<svg", '<svg class="ck"') : ""}</button>`).join("")}</div>`);
+  $("#sheet").onclick = (e) => {
+    const r = e.target.closest("[data-rec]"); if (!r) return;
+    ST.reciter = r.dataset.rec; save(); closeSheet();
+    toast(RECITERS.find((x) => x[0] === ST.reciter)[1]);
+    if (AU.on) playFrom(AU.i);
+  };
+}
+function closeReader() { stopAudio(); $("#reader").classList.remove("open"); RP = null; $("#main").innerHTML = ""; render(); }
 // Swipe like a mushaf: swipe right for the next page, left for the previous one.
 let tx = null;
 $("#reader").addEventListener("touchstart", (e) => { tx = e.touches.length === 1 ? [e.touches[0].clientX, e.touches[0].clientY] : null; }, { passive: true });
@@ -293,6 +355,9 @@ document.addEventListener("click", (e) => {
   const tb = e.target.closest("[data-tab]"); if (tb) { TAB = tb.dataset.tab; QUERY = ""; $("#main").innerHTML = ""; return render(); }
   if (e.target.closest("#rBack")) return closeReader();
   if (e.target.closest("#rTajweed")) return legendSheet();
+  if (e.target.closest("#rReciter")) return reciterSheet();
+  if (e.target.closest("#pPlay")) return togglePlay();
+  const mk = e.target.closest(".mk[data-i]"); if (mk) return playFrom(+mk.dataset.i);
   if (e.target.closest("#pNext")) return openPage(RP + 1);
   if (e.target.closest("#pPrev")) return openPage(RP - 1);
   if (e.target.closest("#pGo")) return goSheet();
