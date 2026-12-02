@@ -403,7 +403,7 @@
     html += `<div class="minis">
       ${tri("apps/quran/", "quran", ["#8B83F0", "#2B4FB8"], "Quran", mp ? `Page ${mp}` : "604 pages", 6)}
       ${tri("apps/khatm/", "khatm", ["#6F9BFF", "#2B4FB8"], "Khatm", qs.readToday >= qs.target ? "Today done ✓" : `${qs.readToday} / ${qs.target} pages`, 7)}
-      ${tri("apps/duas/", "hands", ["#A79BF7", "#5B4FC9"], "Du'as", savedN ? `${savedN} saved` : "Hisnul Muslim", 8)}
+      ${tri("apps/duas/", "hands", ["#A79BF7", "#5B4FC9"], "Du'as", savedN ? `${savedN} saved` : "Daily du'as", 8)}
     </div>`;
     // Three small apps side by side: Focus, Prayer, Qibla
     const mini = (href, icon, colors, name, id, i) => `<a class="mini glass press rise" style="--i:${i}" href="${href}">
