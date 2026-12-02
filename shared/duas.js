@@ -22,6 +22,11 @@
   }
   const https = (u) => (u || "").replace(/^http:/, "https:");
   // Display only: drop the outer (( )) / ( ) quote brackets the book wraps whole du'as in. The words are untouched.
+  /* Typos in the source text, fixed here: [wrong, right]. */
+  const AR_FIXES = [
+    ["بِفَضْلِكِ عَمَّنْ", "بِفَضْلِكَ عَمَّنْ"], // du'a 136: "bi-fadlika" addresses Allah, so the kaf takes a fatha
+  ];
+  const fixAr = (t) => AR_FIXES.reduce((s, [a, b]) => s.split(a).join(b), t || "");
   const unwrapAr = (t) => /^\(\(/.test(t) && /\)\)\.?$/.test(t) && t.indexOf("((", 2) < 0 ? t.replace(/^\(\(\s*/, "").replace(/\s*\)\)(\.?)$/, "$1") : t;
   const unwrapEn = (t) => /^\(/.test(t) && /\)\.?$/.test(t) && t.slice(1, -1).indexOf("(") < 0 ? t.replace(/^\(\s*/, "").replace(/\s*\)(\.?)$/, "$1") : t;
 
@@ -36,7 +41,7 @@
     const d = await fetchJson(`${API}/en/${id}.json`), title = Object.keys(d)[0];
     return Object.values(d)[0].map((x) => ({
       id: +x.ID, topic: +id, topicTitle: title.trim().replace(/^./, (m) => m.toUpperCase()),
-      ar: unwrapAr((x.ARABIC_TEXT || "").trim()), translit: unwrapEn((x.LANGUAGE_ARABIC_TRANSLATED_TEXT || "").trim()),
+      ar: fixAr(unwrapAr((x.ARABIC_TEXT || "").trim())), translit: unwrapEn((x.LANGUAGE_ARABIC_TRANSLATED_TEXT || "").trim()),
       en: unwrapEn((x.TRANSLATED_TEXT || "").trim()), repeat: +x.REPEAT || 1, audio: https(x.AUDIO),
     }));
   }
@@ -49,7 +54,7 @@
   }
 
   /* Saved du'as (kept in full, so they work offline). */
-  const saved = () => (get(KEY) || {}).saved || [];
+  const saved = () => ((get(KEY) || {}).saved || []).map((x) => ({ ...x, ar: fixAr(x.ar) }));
   const isSaved = (id) => saved().some((x) => x.id === id);
   function toggleSave(dua) {
     const st = get(KEY) || {}; st.saved ||= [];
