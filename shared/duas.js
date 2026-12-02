@@ -24,7 +24,7 @@
   // Display only: drop the outer (( )) / ( ) quote brackets the book wraps whole du'as in. The words are untouched.
   /* Typos in the source text, fixed here: [wrong, right]. */
   const AR_FIXES = [
-    ["بِفَضْلِكِ عَمَّنْ", "بِفَضْلِكَ عَمَّنْ"], // du'a 136: "bi-fadlika" addresses Allah, so the kaf takes a fatha
+    ["\u0628\u0650\u0641\u064E\u0636\u0652\u0644\u0650\u0643\u0650", "\u0628\u0650\u0641\u064E\u0636\u0652\u0644\u0650\u0643\u064E"], // du'a 136: "bi-fadlika" addresses Allah, so the kaf takes a fatha
   ];
   const fixAr = (t) => AR_FIXES.reduce((s, [a, b]) => s.split(a).join(b), t || "");
   const unwrapAr = (t) => /^\(\(/.test(t) && /\)\)\.?$/.test(t) && t.indexOf("((", 2) < 0 ? t.replace(/^\(\(\s*/, "").replace(/\s*\)\)(\.?)$/, "$1") : t;
