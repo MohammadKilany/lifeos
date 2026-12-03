@@ -83,6 +83,8 @@
     const p = [...d.querySelectorAll("p")].map((x) => x.textContent.trim()).find((t) => t && !isArabic(t)) || d.textContent.trim();
     return p.length > 90 ? p.slice(0, 88).replace(/\s+\S*$/, "") + "…" : p;
   }
+  /* The card's title already shows the first heading, so the opened text starts after it. */
+  const dropFirstHeading = (html) => html.replace(/^\s*<h4>[^<]*<\/h4>/, "");
   const range = (keys) => {
     const [s1, a1] = keys[0].split(":"), [s2, a2] = keys[keys.length - 1].split(":");
     return keys.length === 1 ? `Ayah ${keys[0]}` : s1 === s2 ? `Ayat ${s1}:${a1}–${a2}` : `Ayat ${keys[0]} – ${keys[keys.length - 1]}`;
@@ -161,7 +163,7 @@
       // Passages can be very long, so each one is a closed card: its ayat and a short preview. Tap to open it.
       body.innerHTML = `<div class="tf-list">${list.map((t, i) => `<div class="tf-card tf-fold" data-k="${t.keys.join(" ")}" id="tfp${i}">
         <button class="tf-head" data-tfo="${i}" aria-expanded="false"><span class="tf-hl"><span class="tf-n">${range(t.keys)}</span><span class="tf-pv">${esc(preview(t.html))}</span></span>${CHEV}</button>
-        <div class="tf-body">${t.html || "<p>No commentary for this ayah.</p>"}</div></div>`).join("")}</div>
+        <div class="tf-body">${dropFirstHeading(t.html) || "<p>No commentary for this ayah.</p>"}</div></div>`).join("")}</div>
         <p class="tf-note">Tafsir Ibn Kathir (abridged, Darussalam) · quran.com. There is no German edition online.</p>`;
     }
     // Opened from one ayah: scroll to it and outline it
