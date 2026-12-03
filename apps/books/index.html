@@ -313,6 +313,7 @@ function bookSheet(id) {
       <div class="field"><label for="bPages">Pages</label><input type="number" id="bPages" inputmode="numeric" min="1" value="${b ? b.pages : ""}" placeholder="320"></div>
       <div class="field"><label for="bPage">On page</label><input type="number" id="bPage" inputmode="numeric" min="0" value="${b ? b.page : 0}"></div>
     </div>
+    ${b ? "" : `<div class="hint" id="bHint" style="margin-top:-8px"></div>`}
     ${b && b.finished ? `<p>Finished ${dateText(b.finished)}.</p>` : ""}
     <div class="btns">
       ${b ? `<button class="btn" id="bNote">${b.note ? "Edit note" : "Add note"}</button>` : `<button class="btn" id="bCancel">Cancel</button>`}
@@ -378,7 +379,8 @@ function findByTitle() {
     seq++; input.value = d.title; $("#bAuthor").value = (d.author_name || []).slice(0, 2).join(", ");
     if (d.number_of_pages_median) $("#bPages").value = d.number_of_pages_median;
     show(""); input.blur();
-    toast(d.number_of_pages_median ? "Check the page count matches your copy" : "Add the page count from your copy");
+    $("#bHint").textContent = d.number_of_pages_median ? "Page count is typical for this book. Check it matches your copy." : "Add the page count from your copy.";
+    if (!d.number_of_pages_median) $("#bPages").focus();
   });
 }
 
