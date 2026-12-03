@@ -1,18 +1,21 @@
 /*
   Translation and tafsir sheet, shared by the Quran, Khatm and Hifz readers.
-  Translation: Saheeh International (alquran.cloud "en.sahih"), loaded per surah.
-  Tafsir: Ibn Kathir from quran.com: English (abridged, id 169) or the Arabic original (id 14).
+  Translation: English (Saheeh International, "en.sahih") or German (Bubenheim & Elyas, "de.bubenheim"),
+  from alquran.cloud, loaded per surah.
+  Tafsir: Ibn Kathir in English (abridged, Darussalam) from quran.com, id 169. There is no German Ibn Kathir
+  that can be loaded online.
   Ibn Kathir often explains several ayat in one passage; quran.com says which ayat each passage covers,
   so every passage is shown once. Everything is saved on the phone after the first load (works offline).
-  Remembers your last tab and tafsir language (localStorage "tafsir.v1").
+  Remembers your last tab and translation language (localStorage "tafsir.v1": { tab, tr }).
 
   LifeTafsir.open({ title, items: [{ key: "2:255", ar: "…" }], hideArabic, focus: "2:255", sheet })
     sheet(html) is the page's own function that opens its bottom sheet.
 */
 (function (global) {
   const CACHE = "quran-text-v1", KEY = "tafsir.v1";
-  const TAFSIR_ID = { en: 169, ar: 14 };
-  const prefs = () => { try { return Object.assign({ tab: "tr", lang: "en" }, JSON.parse(localStorage.getItem(KEY)) || {}); } catch { return { tab: "tr", lang: "en" }; } };
+  const TAFSIR_ID = { en: 169 };
+  const EDITION = { en: ["en.sahih", "Saheeh International"], de: ["de.bubenheim", "Bubenheim & Elyas"] };
+  const prefs = () => { try { return Object.assign({ tab: "tr", tr: "en" }, JSON.parse(localStorage.getItem(KEY)) || {}); } catch { return { tab: "tr", tr: "en" }; } };
   const savePrefs = (p) => { try { localStorage.setItem(KEY, JSON.stringify(p)); } catch {} };
   const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
   const arNum = (n) => String(n).replace(/\d/g, (d) => "٠١٢٣٤٥٦٧٨٩"[d]);
@@ -26,10 +29,10 @@
   }
 
   /* Translation of every ayah in the given surahs: { "2:255": "…" } */
-  async function translation(surahs) {
+  async function translation(surahs, lang = "en") {
     const out = {};
     await Promise.all(surahs.map(async (s) => {
-      const d = await getJson(`https://api.alquran.cloud/v1/surah/${s}/en.sahih`);
+      const d = await getJson(`https://api.alquran.cloud/v1/surah/${s}/${EDITION[lang][0]}`);
       for (const a of d.data.ayahs) out[`${s}:${a.numberInSurah}`] = a.text;
     }));
     return out;
@@ -96,7 +99,6 @@
     .tf-body h4:first-child { margin-top: 0; }
     .tf-body p { margin: 0 0 8px; }
     .tf-body .tf-ar { font-family: "Amiri Quran", "Amiri", "Geeza Pro", serif; direction: rtl; text-align: right; font-size: 19px; line-height: 1.9; color: var(--text); }
-    .tf-body.rtl { direction: rtl; text-align: right; font-family: "Amiri", "Geeza Pro", serif; font-size: 18px; line-height: 1.9; }
     .tf-jump { display: flex; gap: 6px; flex-wrap: wrap; margin-top: var(--s3, 12px); }
     .tf-jump button { height: 30px; padding: 0 10px; border-radius: 9px; font-size: 13px; font-weight: 600; background: rgba(255,255,255,.07); color: var(--accent); font-variant-numeric: tabular-nums; }
     .tf-note { font-size: 12px; color: var(--muted); line-height: 1.4; }
@@ -106,7 +108,7 @@
 
   let S = null; // the open sheet: { opts, tr, taf: { en, ar } }
   function open(opts) {
-    S = { opts, tr: null, taf: {} };
+    S = { opts, tr: {}, taf: {} };
     const p = prefs();
     opts.sheet(`<h3>${esc(opts.title)}</h3>
       <div class="tf-seg" role="tablist"><button data-tft="tr" class="${p.tab === "tr" ? "on" : ""}">Translation</button><button data-tft="tf" class="${p.tab === "tf" ? "on" : ""}">Tafsir</button></div>
@@ -116,7 +118,7 @@
       const t = e.target.closest("[data-tft]");
       if (t) { const q = prefs(); q.tab = t.dataset.tft; savePrefs(q); sheetEl.querySelectorAll("[data-tft]").forEach((b) => b.classList.toggle("on", b === t)); return draw(); }
       const l = e.target.closest("[data-tfl]");
-      if (l) { const q = prefs(); q.lang = l.dataset.tfl; savePrefs(q); return draw(); }
+      if (l) { const q = prefs(); q.tr = l.dataset.tfl; savePrefs(q); return draw(); }
       const j = e.target.closest("[data-tfj]");
       if (j) document.getElementById("tfp" + j.dataset.tfj)?.scrollIntoView({ block: "start", behavior: "smooth" });
     };
@@ -127,23 +129,25 @@
     const me = S, { opts } = S, p = prefs(), body = document.getElementById("tfBody");
     const keys = opts.items.map((x) => x.key);
     if (p.tab === "tr") {
-      if (!S.tr) { body.innerHTML = `<div class="tf-wait">Loading translation…</div>`; try { S.tr = await translation([...new Set(keys.map((k) => +k.split(":")[0]))]); } catch { if (S === me) body.innerHTML = `<div class="tf-wait">Couldn't load the translation. Check your connection.</div>`; return; } }
-      if (S !== me || prefs().tab !== "tr") return;
-      body.innerHTML = `<div class="tf-list">${opts.items.map((x) => `<div class="tf-card" data-k="${x.key}"><div class="tf-n">${x.key}</div>
+      const lang = p.tr === "de" ? "de" : "en";
+      const langs = `<div class="tf-langs"><button data-tfl="en" class="${lang === "en" ? "on" : ""}">English</button><button data-tfl="de" class="${lang === "de" ? "on" : ""}">Deutsch</button></div>`;
+      if (!S.tr[lang]) { body.innerHTML = `${langs}<div class="tf-wait">Loading translation…</div>`; try { S.tr[lang] = await translation([...new Set(keys.map((k) => +k.split(":")[0]))], lang); } catch { if (S === me) body.innerHTML = `${langs}<div class="tf-wait">Couldn't load the translation. Check your connection.</div>`; return; } }
+      if (S !== me || prefs().tab !== "tr" || (prefs().tr === "de" ? "de" : "en") !== lang) return;
+      const tr = S.tr[lang];
+      body.innerHTML = `${langs}<div class="tf-list" style="margin-top:var(--s3,12px)">${opts.items.map((x) => `<div class="tf-card" data-k="${x.key}"><div class="tf-n">${x.key}</div>
         ${opts.hideArabic || !x.ar ? "" : `<div class="tf-q">${esc(x.ar)} <span style="font-size:.7em;color:var(--muted)">${arNum(x.key.split(":")[1])}</span></div>`}
-        <div class="tf-en">${esc(S.tr[x.key] || "")}</div></div>`).join("")}</div>
-        <p class="tf-note">Saheeh International${opts.hideArabic ? " · Arabic hidden while you test yourself" : ""}</p>`;
+        <div class="tf-en" lang="${lang}">${esc(tr[x.key] || "")}</div></div>`).join("")}</div>
+        <p class="tf-note">${EDITION[lang][1]}${opts.hideArabic ? " · Arabic hidden while you test yourself" : ""}</p>`;
     } else {
-      const lang = p.lang;
-      const langs = `<div class="tf-langs"><button data-tfl="en" class="${lang === "en" ? "on" : ""}">English</button><button data-tfl="ar" class="${lang === "ar" ? "on" : ""}">العربية</button></div>`;
-      if (!S.taf[lang]) { body.innerHTML = `${langs}<div class="tf-wait">Loading Ibn Kathir…</div>`; try { S.taf[lang] = await tafsir(keys, lang); } catch { if (S === me) body.innerHTML = `${langs}<div class="tf-wait">Couldn't load the tafsir. Check your connection.</div>`; return; } }
-      if (S !== me || prefs().tab !== "tf" || prefs().lang !== lang) return;
+      if (!S.taf.en) { body.innerHTML = `<div class="tf-wait">Loading Ibn Kathir…</div>`; try { S.taf.en = await tafsir(keys, "en"); } catch { if (S === me) body.innerHTML = `<div class="tf-wait">Couldn't load the tafsir. Check your connection.</div>`; return; } }
+      if (S !== me || prefs().tab !== "tf") return;
+      const list = S.taf.en;
       // Jump buttons: a passage can be very long, so you can go straight to the ayat you want
       const short = (ks) => { const a = ks[0].split(":")[1], b = ks[ks.length - 1].split(":")[1]; return ks.length === 1 ? ks[0] : `${ks[0].split(":")[0]}:${a}–${b}`; };
-      const jump = S.taf[lang].length > 1 ? `<div class="tf-jump">${S.taf[lang].map((t, i) => `<button data-tfj="${i}">${short(t.keys)}</button>`).join("")}</div>` : "";
-      body.innerHTML = `${langs}${jump}<div class="tf-list" style="margin-top:var(--s3,12px)">${S.taf[lang].map((t) => `<div class="tf-card" data-k="${t.keys.join(" ")}" id="tfp${S.taf[lang].indexOf(t)}"><div class="tf-n">${range(t.keys)}</div>
-        <div class="tf-body ${lang === "ar" ? "rtl" : ""}">${t.html || "<p>No commentary for this ayah.</p>"}</div></div>`).join("")}</div>
-        <p class="tf-note">Tafsir Ibn Kathir${lang === "en" ? " (abridged, Darussalam)" : ""} · quran.com</p>`;
+      const jump = list.length > 1 ? `<div class="tf-jump" style="margin-top:0">${list.map((t, i) => `<button data-tfj="${i}">${short(t.keys)}</button>`).join("")}</div>` : "";
+      body.innerHTML = `${jump}<div class="tf-list" style="margin-top:${jump ? "var(--s3,12px)" : "0"}">${list.map((t, i) => `<div class="tf-card" data-k="${t.keys.join(" ")}" id="tfp${i}"><div class="tf-n">${range(t.keys)}</div>
+        <div class="tf-body">${t.html || "<p>No commentary for this ayah.</p>"}</div></div>`).join("")}</div>
+        <p class="tf-note">Tafsir Ibn Kathir (abridged, Darussalam) · quran.com. There is no German edition online.</p>`;
     }
     // Opened from one ayah: scroll to it and outline it
     if (opts.focus) {
