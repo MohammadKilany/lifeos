@@ -457,7 +457,7 @@
     // To-dos due today (and overdue)
     const T = readTodos();
     cells.push({ href: "apps/todos/", icon: "list", label: "To-Do's", value: T.due ? `${T.due} due` : "All clear", sub: T.due ? "today" : T.open ? `${T.open} open` : "nothing to do", done: !T.due });
-    cells.sort((a, b) => (b.wide ? 1 : 0) - (a.wide ? 1 : 0)); // the homework cell goes on top, full width
+    cells.sort((a, b) => (a.wide ? 1 : 0) - (b.wide ? 1 : 0)); // the homework bar goes last, full width under Khatm and To-Do's
     $("#tgrid").innerHTML = cells.map((c) => `<a class="tcell press ${c.wide ? "wide" : ""}" href="${c.href}"><div class="tl">${svg(c.icon)}<span>${esc(c.label)}</span></div><div class="tv ${c.done ? "done" : ""}">${esc(c.value)}</div><div class="ts">${esc(c.sub)}</div>${c.pct != null ? `<div class="tbar"><i style="width:${c.pct}%"></i></div>` : ""}</a>`).join("");
   }
   setInterval(drawToday, 30000);
