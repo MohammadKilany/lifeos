@@ -1248,7 +1248,7 @@ function finishSheet() {
       <div><b class="a">${rates.okay}</b><span>Okay</span></div>
       <div><b class="w">${rates.weak}</b><span>Weak</span></div>
     </div>
-    <div class="fin-row"><span>Streak</span><b>${st} day${st === 1 ? "" : "s"} in a row</b></div>
+    <div class="fin-row"><span>Streak</span><b>${st === 1 ? "1 day" : `${st} days in a row`}</b></div>
     ${tomorrow.length ? `<div class="fin-tm"><span>Tomorrow</span><div>${tomorrow.map((x) => `<i class="${ST.u[x.key]?.rate === "weak" ? "w" : ""}">${esc(secLabel(x))}</i>`).join("")}</div></div>` : ""}
     <button class="fin-btn" id="finBack">Back to Revision</button>
     ${more.length ? `<div class="fin-more">Revise more</div>${more.join("")}` : ""}
