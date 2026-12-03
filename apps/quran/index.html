@@ -54,7 +54,7 @@
   .shead .name { font-size: 40px; line-height: 1.4; } /* letters like ج and ع hang far below the line, so the subtitle sits well clear */
   .shead .s { font-size: 13px; color: var(--muted); line-height: 1.5; margin-top: 30px; }
   .shead .bism { font-size: 24px; line-height: 2; color: var(--accent); margin-top: var(--s4); }
-  .mushaf { font-size: 26px; line-height: 2; text-align: justify; text-align-last: center; }
+  .mushaf { font-size: 26px; line-height: 2; text-align: justify; text-align-last: center; -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
   .mk { font-family: -apple-system, system-ui; font-size: .55em; color: var(--muted); border: 1.5px solid rgba(255,255,255,.22); border-radius: 50%; display: inline-grid; place-items: center; min-width: 1.6em; height: 1.6em; line-height: 1; margin: 0 .2em; vertical-align: .2em; padding: 0 .15em; }
   .rnav { position: fixed; left: 12px; right: 12px; bottom: calc(env(safe-area-inset-bottom) + 12px); z-index: 11; max-width: 536px; margin: 0 auto; display: flex; gap: var(--s2); padding: var(--s2); border-radius: 22px; background: rgba(30,30,34,.82); -webkit-backdrop-filter: blur(20px); backdrop-filter: blur(20px); }
   .rnav button { height: 50px; border-radius: 15px; font-size: 15px; font-weight: 600; background: rgba(255,255,255,.08); padding: 0 var(--s4); }
@@ -142,6 +142,7 @@
 <div class="toast" id="toast"></div>
 
 <script src="../../shared/tajweed.js?v=3"></script>
+<script src="../../shared/tafsir.js?v=1"></script>
 <script>
 /*
   Quran: the whole 604-page Madani mushaf, one page at a time.
@@ -218,7 +219,7 @@ function render() {
 }
 
 /* ---------- Reader: one page at a time ---------- */
-let RP = null;
+let RP = null, PAGE_ITEMS = [];
 const tajweedOn = () => ST.tajweed !== false;
 async function fetchPage(n, edition = "quran-uthmani") {
   const url = `https://api.alquran.cloud/v1/page/${n}/${edition}`;
@@ -239,6 +240,7 @@ async function openPage(n, keepScroll = false, autoplay = false) {
     const [ayahs, tj] = await Promise.all([fetchPage(RP), colors ? fetchPage(RP, "quran-tajweed").catch(() => null) : null]);
     if (RP !== n) return;
     let html = "";
+    PAGE_ITEMS = [];
     ayahs.forEach((a, ai) => {
       // Letters always come from the Uthmani text; with colors on, the tajweed edition only supplies the colors.
       let w = a.text.replace(/^\uFEFF/, "").split(" ").map((t) => [[null, t]]);
@@ -247,6 +249,7 @@ async function openPage(n, keepScroll = false, autoplay = false) {
         const bism = a.surah.number !== 1 && a.surah.number !== 9;
         if (bism && w.length > 4 && w.slice(0, 4).map((x) => bare(LifeTajweed.plain(x))).join(" ") === "بسم ٱلله ٱلرحمن ٱلرحيم") w = w.slice(4);
       }
+      PAGE_ITEMS.push({ key: `${a.surah.number}:${a.numberInSurah}`, ar: w.map(LifeTajweed.plain).join(" ") });
       if (colors && tj?.[ai]?.number === a.number) w = LifeTajweed.colorize(w.map(LifeTajweed.plain).join(" "), tj[ai].text);
       if (a.numberInSurah === 1) {
         const bism = a.surah.number !== 1 && a.surah.number !== 9;
@@ -259,6 +262,7 @@ async function openPage(n, keepScroll = false, autoplay = false) {
     $("#reader").innerHTML = `<div class="page">
       <div class="topbar"><button class="back" id="rBack">${svg(BACK, 2.2)}Quran</button>
         <div class="tbtns"><button class="iconbtn" id="rReciter" aria-label="Choose the reciter">${svg(HEADPHONES)}</button>
+        <button class="iconbtn" id="rTafsir" aria-label="Translation and tafsir">${svg(LifeTafsir.BOOK)}</button>
         <button class="iconbtn ${colors ? "tjon" : ""}" id="rTajweed" aria-label="Tajweed colors and legend">${svg(INFO)}</button></div></div>
       <div class="rmeta"><b>Page ${RP}</b> · Juz ${first.juz} · ${esc(first.surah.englishName)}</div>
       <div class="mushaf ar">${html}</div></div>
@@ -312,6 +316,15 @@ function reciterSheet() {
     if (AU.on) playFrom(AU.i);
   };
 }
+/* Translation and Ibn Kathir for this page; long-press an ayah to open it at that ayah. */
+function tafsirSheet(focus) {
+  const first = PAGE_ITEMS[0], last = PAGE_ITEMS[PAGE_ITEMS.length - 1]; if (!first) return;
+  const s = (k) => META?.surahs[+k.split(":")[0] - 1]?.en || `Surah ${k.split(":")[0]}`;
+  const title = first.key.split(":")[0] === last.key.split(":")[0]
+    ? `Page ${RP} · ${s(first.key)} ${first.key.split(":")[1]}–${last.key.split(":")[1]}` : `Page ${RP} · ${s(first.key)} – ${s(last.key)}`;
+  LifeTafsir.open({ title, items: PAGE_ITEMS, focus, sheet });
+}
+LifeTafsir.longPress($("#reader"), ".ay", (el) => { const it = PAGE_ITEMS[+el.dataset.i]; if (it) tafsirSheet(it.key); });
 function closeReader() { stopAudio(); $("#reader").classList.remove("open"); RP = null; $("#main").innerHTML = ""; render(); }
 // Swipe like a mushaf: swipe right for the next page, left for the previous one.
 let tx = null;
@@ -360,6 +373,7 @@ document.addEventListener("click", (e) => {
   if (e.target.closest("#rBack")) return closeReader();
   if (e.target.closest("#rTajweed")) return legendSheet();
   if (e.target.closest("#rReciter")) return reciterSheet();
+  if (e.target.closest("#rTafsir")) return tafsirSheet();
   if (e.target.closest("#pPlay")) return togglePlay();
   const mk = e.target.closest(".mk[data-i]"); if (mk) return playFrom(+mk.dataset.i);
   if (e.target.closest("#pGo")) return goSheet();

@@ -77,7 +77,7 @@
   .shead .name { font-size: 40px; line-height: 1.4; } /* letters like ج and ع hang far below the line, so the subtitle sits well clear */
   .shead .s { font-size: 13px; color: var(--muted); line-height: 1.5; margin-top: 30px; }
   .shead .bism { font-size: 24px; line-height: 2; color: var(--accent); margin-top: var(--s4); }
-  .mushaf { font-size: 26px; line-height: 2; text-align: justify; text-align-last: center; }
+  .mushaf { font-size: 26px; line-height: 2; text-align: justify; text-align-last: center; -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
   .mk { font-family: -apple-system, system-ui; font-size: .55em; color: var(--muted); border: 1.5px solid rgba(255,255,255,.22); border-radius: 50%; display: inline-grid; place-items: center; min-width: 1.6em; height: 1.6em; line-height: 1; margin: 0 .2em; vertical-align: .2em; padding: 0 .15em; }
   .rnav { position: fixed; left: 12px; right: 12px; bottom: calc(env(safe-area-inset-bottom) + 12px); z-index: 11; max-width: 536px; margin: 0 auto; display: flex; gap: var(--s2); padding: var(--s2); border-radius: 22px; background: rgba(30,30,34,.82); -webkit-backdrop-filter: blur(20px); backdrop-filter: blur(20px); }
   .rnav button { height: 50px; border-radius: 15px; font-size: 15px; font-weight: 600; background: rgba(255,255,255,.08); padding: 0 var(--s4); }
@@ -131,6 +131,7 @@
 
 <script src="../../shared/quran.js?v=2"></script>
 <script src="../../shared/tajweed.js?v=3"></script>
+<script src="../../shared/tafsir.js?v=1"></script>
 <script>
 const $ = (s) => document.querySelector(s);
 const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
@@ -188,7 +189,7 @@ function weekPages() { let t = 0; for (let i = 0; i < 7; i++) t += ST.log[Q.addD
 /* ---------- Reader: one page at a time ---------- */
 // "سُورَةُ ٱلنَّاسِ" → "ٱلنَّاسِ", matching the surah titles in Hifz
 const surahAr = (name) => { const w = name.split(" "); return w.length > 1 && bare(w[0]) === "سورة" ? w.slice(1).join(" ") : name; };
-let RP = null, shownAt = 0;
+let RP = null, shownAt = 0, PAGE_ITEMS = [];
 const tajweedOn = () => ST.tajweed !== false; // colors are on unless you turn them off
 async function fetchPage(n, edition = "quran-uthmani") {
   const url = `https://api.alquran.cloud/v1/page/${n}/${edition}`;
@@ -208,6 +209,7 @@ async function openPage(n) {
     const [ayahs, tj] = await Promise.all([fetchPage(RP), colors ? fetchPage(RP, "quran-tajweed").catch(() => null) : null]);
     if (RP !== n) return;
     let html = "";
+    PAGE_ITEMS = [];
     ayahs.forEach((a, ai) => {
       // Words of the ayah: tajweed-colored pieces when colors are on, plain text otherwise
       // Letters always come from the Uthmani text; with colors on, the tajweed edition only supplies the colors.
@@ -218,17 +220,19 @@ async function openPage(n) {
         const bism = a.surah.number !== 1 && a.surah.number !== 9;
         if (bism && w.length > 4 && w.slice(0, 4).map((x) => bare(LifeTajweed.plain(x))).join(" ") === "بسم ٱلله ٱلرحمن ٱلرحيم") w = w.slice(4);
       }
+      PAGE_ITEMS.push({ key: `${a.surah.number}:${a.numberInSurah}`, ar: w.map(LifeTajweed.plain).join(" "), en: a.surah.englishName });
       if (colors && tj?.[ai]?.number === a.number) w = LifeTajweed.colorize(w.map(LifeTajweed.plain).join(" "), tj[ai].text);
       if (a.numberInSurah === 1) {
         const bism = a.surah.number !== 1 && a.surah.number !== 9;
         html += `</div><div class="shead"><div class="name ar">${esc(surahAr(a.surah.name))}</div><div class="s">${esc(a.surah.englishName)} · ${esc(a.surah.englishNameTranslation)}<br>Juz ${a.juz} · ${a.surah.numberOfAyahs} ayat</div>${bism ? `<div class="bism ar">بِسْمِ ٱللَّهِ ٱلرَّحْمَٰنِ ٱلرَّحِيمِ</div>` : ""}</div><div class="mushaf ar">`;
       }
-      html += `${w.map((x) => LifeTajweed.wordHtml(x, esc)).join(" ")} <span class="mk">${arNum(a.numberInSurah)}</span> `;
+      html += `<span class="ay" data-i="${ai}">${w.map((x) => LifeTajweed.wordHtml(x, esc)).join(" ")} <span class="mk">${arNum(a.numberInSurah)}</span></span> `;
     });
     const first = ayahs[0];
     $("#reader").innerHTML = `<div class="page">
       <div class="topbar"><button class="back" id="rBack">${svg(BACK, 2.2)}Khatm</button>
-        <button class="iconbtn ${colors ? "tjon" : ""}" id="rTajweed" aria-label="Tajweed colors and legend">${svg(INFO)}</button></div>
+        <div style="display:flex;gap:var(--s2)"><button class="iconbtn" id="rTafsir" aria-label="Translation and tafsir">${svg(LifeTafsir.BOOK)}</button>
+        <button class="iconbtn ${colors ? "tjon" : ""}" id="rTajweed" aria-label="Tajweed colors and legend">${svg(INFO)}</button></div></div>
       <div class="rmeta"><b>Page ${RP}</b> · Juz ${first.juz} · ${esc(first.surah.englishName)}</div>
       <div class="mushaf ar">${html}</div></div>
       <div class="rnav"><button id="pPrev" ${RP <= 1 ? "disabled" : ""}>Previous</button><button class="next" id="pNext">${RP >= Q.PAGES ? "Finish khatm" : "Next page"}</button></div>`;
@@ -247,6 +251,13 @@ function nextPage() {
   }
   if (RP < Q.PAGES) openPage(RP + 1);
 }
+/* Translation and Ibn Kathir for this page; long-press an ayah to open it at that ayah. */
+function tafsirSheet(focus) {
+  const first = PAGE_ITEMS[0], last = PAGE_ITEMS[PAGE_ITEMS.length - 1]; if (!first) return;
+  const title = first.en === last.en ? `Page ${RP} · ${first.en} ${first.key.split(":")[1]}–${last.key.split(":")[1]}` : `Page ${RP} · ${first.en} – ${last.en}`;
+  LifeTafsir.open({ title, items: PAGE_ITEMS, focus, sheet });
+}
+LifeTafsir.longPress($("#reader"), ".ay", (el) => { const it = PAGE_ITEMS[+el.dataset.i]; if (it) tafsirSheet(it.key); });
 function closeReader() { $("#reader").classList.remove("open"); render(); }
 
 /* ---------- Sheets ---------- */
@@ -300,6 +311,7 @@ document.addEventListener("click", (e) => {
   if (e.target.closest("#mushafBtn")) return mushafSheet();
   if (e.target.closest("#rBack")) return closeReader();
   if (e.target.closest("#rTajweed")) return legendSheet();
+  if (e.target.closest("#rTafsir")) return tafsirSheet();
   if (e.target.closest("#pNext")) return nextPage();
   if (e.target.closest("#pPrev")) return openPage(RP - 1);
 });

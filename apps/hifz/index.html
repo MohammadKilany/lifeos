@@ -126,7 +126,7 @@
   .rhead .ar { font-size: 40px; line-height: 1.9; margin: 0; }
   .rhead .s { font-size: 13px; color: var(--muted); line-height: 1.4; }
   .basmala { text-align: center; font-size: calc(var(--qsize) * .95); line-height: 2; margin: var(--s5) 0 var(--s2); color: var(--accent); }
-  .mushaf { font-size: var(--qsize); line-height: 2.35; text-align: justify; text-align-last: center; padding: 6px 2px; }
+  .mushaf { font-size: var(--qsize); line-height: 2.35; text-align: justify; text-align-last: center; padding: 6px 2px; -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
   .w { border-radius: 6px; padding: 0 1px; cursor: pointer; background-repeat: no-repeat; background-position: center 62%; background-size: 100% 1.05em; transition: color .15s; }
   .w.tricky { color: #F5C4B3; background-image: linear-gradient(rgba(240,153,123,.2), rgba(240,153,123,.2)); text-decoration: underline 2px var(--warn); text-underline-offset: .55em; }
   .w.hid { color: transparent; background-image: linear-gradient(rgba(255,255,255,.1), rgba(255,255,255,.1)); text-decoration: none; }
@@ -305,6 +305,7 @@
 <div class="toast" id="toast"></div>
 
 <script src="../../shared/tajweed.js?v=3"></script>
+<script src="../../shared/tafsir.js?v=1"></script>
 <script>
 /* ---------- Constants ---------- */
 const META_URL = "https://api.alquran.cloud/v1/meta";
@@ -903,6 +904,14 @@ async function openSection(key, range, replace = false, free = false) {
   try { await loadJuz(x.j); if (R?.x === x) drawReader(); }
   catch { $("#reader").innerHTML = `<div class="page"><div class="empty glass" style="margin-top:60px"><b>Couldn't load this juz</b>Connect to the internet once so it can be saved on your phone.<br><br><button class="chip on" onclick="history.back()">Go back</button></div></div>`; }
 }
+/* Translation and Ibn Kathir for the section you're on. In First word and Test the Arabic stays hidden,
+   so the sheet can't give the words away. Long-press an ayah to open it at that ayah. */
+function tafsirSheet(focus) {
+  if (!R || !TXT[R.x.j]) return;
+  const x = R.x, items = ayat(x).map((a) => ({ key: `${x.n}:${a.k}`, ar: a.words.join(" ") }));
+  LifeTafsir.open({ title: `${x.en} ${x.from}–${x.to}`, items, focus, hideArabic: R.mode !== "read" || !!R.rc, sheet });
+}
+LifeTafsir.longPress($("#reader"), ".ay", (el) => { const a = R && TXT[R.x.j] ? ayat(R.x)[+el.dataset.ay] : null; if (a) tafsirSheet(`${R.x.n}:${a.k}`); });
 function closeReader() {
   stopAudio(); if (R?.rc) { clearInterval(rcTimer); micStop(); }
   $("#reader").classList.remove("open");
@@ -939,6 +948,7 @@ function drawReader() {
     <div class="topbar">
       <button class="back" id="rBack"><svg viewBox="0 0 24 24" fill="none" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"/></svg>Hifz</button>
       <div style="display:flex;gap:var(--s2)">
+        <button class="iconbtn" id="rTafsir" aria-label="Translation and tafsir">${ICON.s(LifeTafsir.BOOK)}</button>
         <button class="iconbtn ${colors ? "tjon" : ""}" id="rTajweed" aria-label="Tajweed colors and legend">${ICON.s(P_INFO)}</button>
         <button class="iconbtn" id="rMore" aria-label="More">${ICON.s(P_DOTS)}</button>
       </div>
@@ -1321,6 +1331,7 @@ $("#reader").addEventListener("click", (e) => {
   if (!R || !TXT[R.x.j]) return;
   if (e.target.closest("#rTajweed")) return legendSheet();
   if (e.target.closest("#rMore")) return moreSheet();
+  if (e.target.closest("#rTafsir")) return tafsirSheet();
   const m = e.target.closest("[data-m]"); if (m) { if (R.rc) { clearInterval(rcTimer); micStop(); R.rc = null; } R.mode = m.dataset.m; R.shown.clear(); drawReader(); return; }
   const mk = e.target.closest("[data-mk]"); if (mk) return ayahSheet(+mk.dataset.mk);
   const w = e.target.closest("[data-w]");
