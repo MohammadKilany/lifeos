@@ -144,6 +144,13 @@
   .tcell.wide { grid-column: 1 / -1; grid-template-columns: minmax(0, 1fr) auto; align-items: center; column-gap: var(--s2); row-gap: 0; padding: 10px var(--s3); }
   .tcell.wide .tv { font-size: 14px; }
   .tcell .tl em { font-style: normal; flex: none; margin-left: -2px; }
+  .blist { display: grid; gap: var(--s3); position: relative; z-index: 1; min-width: 0; }
+  .bitem { display: grid; gap: 6px; min-width: 0; }
+  .bline { display: flex; align-items: baseline; gap: var(--s2); font-size: 15px; min-width: 0; }
+  .bline span { flex: 1; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .bline em { font-style: normal; font-size: 13px; color: var(--muted); flex: none; font-variant-numeric: tabular-nums; }
+  .bbar { height: 4px; border-radius: 2px; background: rgba(255,255,255,.08); overflow: hidden; }
+  .bbar i { display: block; height: 100%; border-radius: 2px; background: linear-gradient(90deg, #8B83F0, #4F7BF0); }
   .tcell.wide .ts { display: none; }
   .tcell.wide .tbar { grid-column: 1 / -1; margin-top: 7px; height: 3px; }
   .tcell .tl span { min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
@@ -352,6 +359,13 @@
     return `<em>${new Date(y, m - 1, d).toLocaleDateString(undefined, { day: "numeric", month: "short" })}</em>`;
   }
 
+  /* ---------- Books data for the home screen ---------- */
+  function readBooks() {
+    const st = store.get("books.v1") || {}, books = st.books || [], k = dayKey();
+    const reading = books.filter((b) => !b.finished);
+    return { has: books.length > 0, reading, today: (st.log || {})[k] || 0, goal: st.goal ?? 20, finished: books.length - reading.length };
+  }
+
   /* ---------- Apps ---------- */
   // Extra small tiles for future apps go here: { name, icon, href, status: "ready", color: [from, to] }
   const APPS = [];
@@ -368,6 +382,7 @@
     khatm:   '<path d="M5 4.5h11a3 3 0 0 1 3 3v12H8a3 3 0 0 1-3-3z"/><path d="M9 11.5l2 2 4-4"/>',
     quran:   '<path d="M12 6.5C10.5 5 8 4.5 4 4.5v14c4 0 6.5.5 8 2 1.5-1.5 4-2 8-2v-14c-4 0-6.5.5-8 2z"/><path d="M12 6.5v14"/>',
     timer:   '<circle cx="12" cy="13.5" r="7.5"/><path d="M12 9.5v4l2.5 1.5M9.5 2.5h5M12 2.5V6"/>',
+    books:   '<path d="M5 4.5h3v15H5zM10 4.5h3v15h-3z"/><path d="M15.2 5.6l2.9-.8 3.4 13.7-2.9.8z"/>',
     list:    '<path d="M9 6.5h11M9 12h11M9 17.5h11"/><path d="M3.5 6.5l1.2 1.2L6.8 5.6M3.5 12l1.2 1.2 2.1-2.1M3.5 17.5l1.2 1.2 2.1-2.1"/>',
   };
   const svg = (n) => `<svg viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${ICONS[n]}</svg>`;
@@ -403,6 +418,16 @@
       </div>
       ${T.next.length ? `<div class="tlist">${T.next.map((t) => `<div class="titem"><i></i><span>${esc(t.title)}</span>${t.star ? '<b class="tstar">★</b>' : ""}${todoWhen(t.due)}</div>`).join("")}${T.open > T.next.length ? `<div class="tmore">+ ${T.open - T.next.length} more</div>` : ""}</div>` : ""}
     </a>`;
+    // Books: the books you're reading, each with a slim progress bar
+    const B = readBooks();
+    const bSub = !B.has ? "Track the books you read" : (B.reading.length ? `Reading ${B.reading.length}` : "No book open") + (B.today ? ` · ${B.today} page${B.today === 1 ? "" : "s"} today` : "");
+    html += `<a class="feature glass press rise" style="--i:6" href="apps/books/">
+      <div class="f-top">${chip("books", ["#A79BF7", "#4F7BF0"])}
+        <div class="meta"><div class="f-title">Books</div><div class="f-sub">${bSub}</div></div>
+      </div>
+      ${B.reading.length ? `<div class="blist">${B.reading.slice(0, 3).map((b) => { const pc = b.pages ? Math.min(100, Math.round((b.page / b.pages) * 100)) : 0;
+        return `<div class="bitem"><div class="bline"><span>${esc(b.title)}</span><em>p. ${b.page} / ${b.pages}</em></div><div class="bbar"><i style="width:${pc}%"></i></div></div>`; }).join("")}${B.reading.length > 3 ? `<div class="tmore">+ ${B.reading.length - 3} more</div>` : ""}</div>` : ""}
+    </a>`;
     // Quran, Khatm and Du'as side by side, then Focus, Prayer and Qibla
     const savedN = LifeDuas.saved().length, qs = LifeQuran.status();
     let mp = 0; try { mp = JSON.parse(localStorage.getItem("mushaf.v1"))?.page || 0; } catch {}
@@ -427,7 +452,7 @@
         ${chip(app.icon, app.color)}<div><div class="t-name">${esc(app.name)}</div><div class="t-sub">${ready ? "Open" : "Coming soon"}</div></div></${ready ? "a" : "button"}>`;
     });
     $("#bento").innerHTML = html;
-    $("#count").textContent = `${8 + APPS.length} apps`;
+    $("#count").textContent = `${9 + APPS.length} apps`;
     $("#bento").dataset.pct = pct;
     drawMinis();
   }
@@ -455,6 +480,12 @@
       cells.push({ wide: true, href: "apps/hifz/", icon: "book", label: hw.label, tag: dueTxt, value: met ? "Done ✓" : `${hw.doneToday} / ${hw.goal} ${unit}`,
         sub: met ? `${hw.left} left · ${dueTxt}` : `${hw.type === "rev" ? "to revise" : "to memorize"} today · ${dueTxt}`, done: met, pct: Math.min(100, Math.round((hw.doneToday / hw.goal) * 100)) });
     } else if (hs && hs.hw && hs.day !== k) cells.push({ wide: true, href: "apps/hifz/", icon: "book", label: `Homework · ${hs.hw.label}`, value: "Open Hifz", sub: "" });
+    // Reading goal: pages read today across all books
+    const BK = readBooks();
+    if (BK.has && BK.goal) {
+      const met = BK.today >= BK.goal;
+      cells.push({ wide: true, href: "apps/books/", icon: "books", label: BK.reading[0] ? `Reading · ${BK.reading[0].title}` : "Reading", value: met ? "Done ✓" : `${BK.today} / ${BK.goal} pages`, sub: "", done: met, pct: Math.min(100, Math.round((BK.today / BK.goal) * 100)) });
+    }
     // Quran reading
     const qs = LifeQuran.status();
     cells.push({ href: "apps/khatm/", icon: "khatm", label: "Khatm", value: qs.readToday >= qs.target ? "Done ✓" : `${qs.readToday} / ${qs.target}`, sub: qs.readToday >= qs.target ? `${qs.readToday} pages read` : "pages today", done: qs.readToday >= qs.target });
