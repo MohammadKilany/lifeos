@@ -97,6 +97,8 @@
     .tf-body p { margin: 0 0 8px; }
     .tf-body .tf-ar { font-family: "Amiri Quran", "Amiri", "Geeza Pro", serif; direction: rtl; text-align: right; font-size: 19px; line-height: 1.9; color: var(--text); }
     .tf-body.rtl { direction: rtl; text-align: right; font-family: "Amiri", "Geeza Pro", serif; font-size: 18px; line-height: 1.9; }
+    .tf-jump { display: flex; gap: 6px; flex-wrap: wrap; margin-top: var(--s3, 12px); }
+    .tf-jump button { height: 30px; padding: 0 10px; border-radius: 9px; font-size: 13px; font-weight: 600; background: rgba(255,255,255,.07); color: var(--accent); font-variant-numeric: tabular-nums; }
     .tf-note { font-size: 12px; color: var(--muted); line-height: 1.4; }
     .tf-wait { text-align: center; padding: 28px 0; color: var(--muted); font-size: 14px; }
   `;
@@ -115,6 +117,8 @@
       if (t) { const q = prefs(); q.tab = t.dataset.tft; savePrefs(q); sheetEl.querySelectorAll("[data-tft]").forEach((b) => b.classList.toggle("on", b === t)); return draw(); }
       const l = e.target.closest("[data-tfl]");
       if (l) { const q = prefs(); q.lang = l.dataset.tfl; savePrefs(q); return draw(); }
+      const j = e.target.closest("[data-tfj]");
+      if (j) document.getElementById("tfp" + j.dataset.tfj)?.scrollIntoView({ block: "start", behavior: "smooth" });
     };
     draw(true);
   }
@@ -134,14 +138,17 @@
       const langs = `<div class="tf-langs"><button data-tfl="en" class="${lang === "en" ? "on" : ""}">English</button><button data-tfl="ar" class="${lang === "ar" ? "on" : ""}">العربية</button></div>`;
       if (!S.taf[lang]) { body.innerHTML = `${langs}<div class="tf-wait">Loading Ibn Kathir…</div>`; try { S.taf[lang] = await tafsir(keys, lang); } catch { if (S === me) body.innerHTML = `${langs}<div class="tf-wait">Couldn't load the tafsir. Check your connection.</div>`; return; } }
       if (S !== me || prefs().tab !== "tf" || prefs().lang !== lang) return;
-      body.innerHTML = `${langs}<div class="tf-list" style="margin-top:var(--s3,12px)">${S.taf[lang].map((t) => `<div class="tf-card" data-k="${t.keys.join(" ")}"><div class="tf-n">${range(t.keys)}</div>
+      // Jump buttons: a passage can be very long, so you can go straight to the ayat you want
+      const short = (ks) => { const a = ks[0].split(":")[1], b = ks[ks.length - 1].split(":")[1]; return ks.length === 1 ? ks[0] : `${ks[0].split(":")[0]}:${a}–${b}`; };
+      const jump = S.taf[lang].length > 1 ? `<div class="tf-jump">${S.taf[lang].map((t, i) => `<button data-tfj="${i}">${short(t.keys)}</button>`).join("")}</div>` : "";
+      body.innerHTML = `${langs}${jump}<div class="tf-list" style="margin-top:var(--s3,12px)">${S.taf[lang].map((t) => `<div class="tf-card" data-k="${t.keys.join(" ")}" id="tfp${S.taf[lang].indexOf(t)}"><div class="tf-n">${range(t.keys)}</div>
         <div class="tf-body ${lang === "ar" ? "rtl" : ""}">${t.html || "<p>No commentary for this ayah.</p>"}</div></div>`).join("")}</div>
         <p class="tf-note">Tafsir Ibn Kathir${lang === "en" ? " (abridged, Darussalam)" : ""} · quran.com</p>`;
     }
     // Opened from one ayah: scroll to it and outline it
     if (opts.focus) {
       const el = [...body.querySelectorAll(".tf-card")].find((c) => c.dataset.k.split(" ").includes(opts.focus));
-      if (el) { el.classList.add("focus"); if (first || true) el.scrollIntoView({ block: "start" }); }
+      if (el) { el.classList.add("focus"); el.scrollIntoView({ block: "start" }); }
     }
   }
   const BOOK = '<path d="M4 5.5A1.5 1.5 0 0 1 5.5 4H10a2 2 0 0 1 2 2v14a2 2 0 0 0-2-2H4zM20 5.5A1.5 1.5 0 0 0 18.5 4H14a2 2 0 0 0-2 2v14a2 2 0 0 1 2-2h6z"/>';
