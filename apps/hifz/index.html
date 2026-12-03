@@ -517,7 +517,7 @@ function save() {
   const j = ST.set.juz;
   const next = hwActive()[0];
   const sum = { day: dayKey(), juz: j, juzMem: juzMem(j), juzTotal: juzTotal(j), totalMem: totalMem(), due: dueSections().length, streak: streak(), pool: (store.get(SUMMARY_KEY) || {}).pool || [],
-    hw: next ? { label: hwLabel(next), due: next.due, left: hwProgress(next).left, type: next.type } : null,
+    hw: next ? { label: hwLabel(next), due: next.due, left: hwProgress(next).left, type: next.type, ...hwToday(next) } : null,
     rev: (() => { const T = todaysRevision(); return { done: T.all.filter(revisedToday).length, total: T.all.length }; })() };
   store.set(SUMMARY_KEY, sum);
   hwScheduleSync();
@@ -590,6 +590,13 @@ function hwTarget(h) {
   if (h.type === "rev") { const per = Math.ceil(p.left / d); return `Revise ${plural(per, p.unit)} today to finish on time`; }
   const addedToday = h.log?.[dayKey()] || 0, target = Math.ceil((p.left + addedToday) / d), more = target - addedToday;
   return more > 0 ? (addedToday ? `${plural(more, "ayah")} more today to stay on track` : `Memorize ${plural(target, "ayah")} today to finish on time`) : `Today's target done ✓ · ${plural(p.left, "ayah")} left`;
+}
+/* Today's goal for the home screen: the same daily target hwTarget() gives, and how much of it is done. */
+function hwToday(h) {
+  const p = hwProgress(h), d = daysBetween(dayKey(), h.due);
+  const doneToday = h.type === "rev" ? hwSections(h).filter(revisedToday).length : (h.log?.[dayKey()] || 0);
+  const goal = d <= 0 ? p.left + doneToday : Math.ceil((p.left + doneToday) / d);
+  return { goal, doneToday, unit: p.unit };
 }
 /* Where tapping the homework opens the reader: the first part you haven't finished yet. */
 function hwNextSection(h) {

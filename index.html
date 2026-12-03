@@ -141,6 +141,10 @@
   .tcell .tl svg { width: 14px; height: 14px; stroke: var(--accent); flex: none; }
   .tcell .tv { font-size: 17px; font-weight: 700; letter-spacing: -.2px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; font-variant-numeric: tabular-nums; }
   .tcell .tv.done { color: #5DCAA5; }
+  .tcell.wide { grid-column: 1 / -1; }
+  .tcell .tl span { min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .tcell .tbar { height: 4px; border-radius: 2px; background: rgba(255,255,255,.08); overflow: hidden; margin-top: 5px; }
+  .tcell .tbar i { display: block; height: 100%; border-radius: 2px; background: var(--accent); }
   .tcell .ts { font-size: 12px; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   /* Wide app card (Du'as) */
   .widecard { grid-column: span 2; display: flex; align-items: center; gap: var(--s3); padding: 14px var(--s4); border-radius: var(--r-md); }
@@ -438,13 +442,23 @@
     const hs = store.get("hifz.summary");
     if (hs && hs.day === k && hs.rev && hs.rev.total) cells.push({ href: "apps/hifz/#revision", icon: "book", label: "Revision", value: hs.rev.done >= hs.rev.total ? "Done ✓" : `${hs.rev.done} / ${hs.rev.total}`, sub: hs.rev.done >= hs.rev.total ? "Masha'Allah" : "sections today", done: hs.rev.done >= hs.rev.total });
     else cells.push({ href: "apps/hifz/#revision", icon: "book", label: "Revision", value: hs && hs.day === k ? "Nothing due" : "Open Hifz", sub: hs && hs.day === k ? "for today" : "to see today's plan" });
+    // Homework: today's goal from the teacher's deadline (same target the Hifz homework card shows)
+    const hw = hs && hs.day === k && hs.hw && hs.hw.goal ? hs.hw : null;
+    if (hw) {
+      const met = hw.doneToday >= hw.goal, unit = hw.unit === "ayah" ? (hw.goal === 1 ? "ayah" : "ayat") : (hw.goal === 1 ? "section" : "sections");
+      const [y, m, d] = hw.due.split("-").map(Number), [ty, tm, td] = k.split("-").map(Number), n = Math.round((new Date(y, m - 1, d) - new Date(ty, tm - 1, td)) / 86400000);
+      const dueTxt = n < 0 ? "overdue" : n === 0 ? "due today" : n === 1 ? "due tomorrow" : `${n} days left`;
+      cells.push({ wide: true, href: "apps/hifz/", icon: "book", label: `Homework · ${hw.label}`, value: met ? "Today's goal done ✓" : `${hw.doneToday} / ${hw.goal} ${unit}`,
+        sub: met ? `${hw.left} left · ${dueTxt}` : `${hw.type === "rev" ? "to revise" : "to memorize"} today · ${dueTxt}`, done: met, pct: Math.min(100, Math.round((hw.doneToday / hw.goal) * 100)) });
+    } else if (hs && hs.hw && hs.day !== k) cells.push({ wide: true, href: "apps/hifz/", icon: "book", label: `Homework · ${hs.hw.label}`, value: "Open Hifz", sub: "to see today's goal" });
     // Quran reading
     const qs = LifeQuran.status();
     cells.push({ href: "apps/khatm/", icon: "khatm", label: "Khatm", value: qs.readToday >= qs.target ? "Done ✓" : `${qs.readToday} / ${qs.target}`, sub: qs.readToday >= qs.target ? `${qs.readToday} pages read` : "pages today", done: qs.readToday >= qs.target });
     // To-dos due today (and overdue)
     const T = readTodos();
     cells.push({ href: "apps/todos/", icon: "list", label: "To-Do's", value: T.due ? `${T.due} due` : "All clear", sub: T.due ? "today" : T.open ? `${T.open} open` : "nothing to do", done: !T.due });
-    $("#tgrid").innerHTML = cells.map((c) => `<a class="tcell press" href="${c.href}"><div class="tl">${svg(c.icon)}${c.label}</div><div class="tv ${c.done ? "done" : ""}">${esc(c.value)}</div><div class="ts">${esc(c.sub)}</div></a>`).join("");
+    cells.sort((a, b) => (b.wide ? 1 : 0) - (a.wide ? 1 : 0)); // the homework cell goes on top, full width
+    $("#tgrid").innerHTML = cells.map((c) => `<a class="tcell press ${c.wide ? "wide" : ""}" href="${c.href}"><div class="tl">${svg(c.icon)}<span>${esc(c.label)}</span></div><div class="tv ${c.done ? "done" : ""}">${esc(c.value)}</div><div class="ts">${esc(c.sub)}</div>${c.pct != null ? `<div class="tbar"><i style="width:${c.pct}%"></i></div>` : ""}</a>`).join("");
   }
   setInterval(drawToday, 30000);
   document.addEventListener("visibilitychange", () => { if (!document.hidden) drawToday(); });
