@@ -452,7 +452,7 @@
       const met = hw.doneToday >= hw.goal, unit = hw.unit === "ayah" ? (hw.goal === 1 ? "ayah" : "ayat") : (hw.goal === 1 ? "section" : "sections");
       const [y, m, d] = hw.due.split("-").map(Number), [ty, tm, td] = k.split("-").map(Number), n = Math.round((new Date(y, m - 1, d) - new Date(ty, tm - 1, td)) / 86400000);
       const dueTxt = n < 0 ? "overdue" : n === 0 ? "due today" : n === 1 ? "due tomorrow" : `${n} days left`;
-      cells.push({ wide: true, href: "apps/hifz/", icon: "book", label: `Homework · ${hw.label}`, tag: dueTxt, value: met ? "Done ✓" : `${hw.doneToday} / ${hw.goal} ${unit}`,
+      cells.push({ wide: true, href: "apps/hifz/", icon: "book", label: hw.label, tag: dueTxt, value: met ? "Done ✓" : `${hw.doneToday} / ${hw.goal} ${unit}`,
         sub: met ? `${hw.left} left · ${dueTxt}` : `${hw.type === "rev" ? "to revise" : "to memorize"} today · ${dueTxt}`, done: met, pct: Math.min(100, Math.round((hw.doneToday / hw.goal) * 100)) });
     } else if (hs && hs.hw && hs.day !== k) cells.push({ wide: true, href: "apps/hifz/", icon: "book", label: `Homework · ${hs.hw.label}`, value: "Open Hifz", sub: "" });
     // Quran reading
