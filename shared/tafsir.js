@@ -75,6 +75,14 @@
     return walk(doc.body.firstChild).replace(/<p>\s*<\/p>/g, "");
   }
 
+  const CHEV = '<svg class="tf-chev" viewBox="0 0 24 24" fill="none" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg>';
+  /* Preview line for a closed passage: its first heading, or the start of its first English sentence. */
+  function preview(html) {
+    const d = document.createElement("div"); d.innerHTML = html;
+    const h = d.querySelector("h4"); if (h && h.textContent.trim()) return h.textContent.trim();
+    const p = [...d.querySelectorAll("p")].map((x) => x.textContent.trim()).find((t) => t && !isArabic(t)) || d.textContent.trim();
+    return p.length > 90 ? p.slice(0, 88).replace(/\s+\S*$/, "") + "…" : p;
+  }
   const range = (keys) => {
     const [s1, a1] = keys[0].split(":"), [s2, a2] = keys[keys.length - 1].split(":");
     return keys.length === 1 ? `Ayah ${keys[0]}` : s1 === s2 ? `Ayat ${s1}:${a1}–${a2}` : `Ayat ${keys[0]} – ${keys[keys.length - 1]}`;
@@ -99,6 +107,14 @@
     .tf-body h4:first-child { margin-top: 0; }
     .tf-body p { margin: 0 0 8px; }
     .tf-body .tf-ar { font-family: "Amiri Quran", "Amiri", "Geeza Pro", serif; direction: rtl; text-align: right; font-size: 19px; line-height: 1.9; color: var(--text); }
+    .tf-fold { padding: 0; gap: 0; }
+    .tf-head { display: flex; align-items: center; gap: 12px; width: 100%; text-align: left; padding: 14px 16px; }
+    .tf-hl { flex: 1; min-width: 0; display: grid; gap: 3px; }
+    .tf-pv { font-size: 15px; font-weight: 600; line-height: 1.35; color: var(--text); }
+    .tf-chev { width: 18px; height: 18px; stroke: var(--muted); flex: none; transition: transform .2s; }
+    .tf-fold .tf-body { display: none; padding: 0 16px 16px; }
+    .tf-fold.open .tf-body { display: block; }
+    .tf-fold.open .tf-chev { transform: rotate(180deg); }
     .tf-jump { display: flex; gap: 6px; flex-wrap: wrap; margin-top: var(--s3, 12px); }
     .tf-jump button { height: 30px; padding: 0 10px; border-radius: 9px; font-size: 13px; font-weight: 600; background: rgba(255,255,255,.07); color: var(--accent); font-variant-numeric: tabular-nums; }
     .tf-note { font-size: 12px; color: var(--muted); line-height: 1.4; }
@@ -119,8 +135,8 @@
       if (t) { const q = prefs(); q.tab = t.dataset.tft; savePrefs(q); sheetEl.querySelectorAll("[data-tft]").forEach((b) => b.classList.toggle("on", b === t)); return draw(); }
       const l = e.target.closest("[data-tfl]");
       if (l) { const q = prefs(); q.tr = l.dataset.tfl; savePrefs(q); return draw(); }
-      const j = e.target.closest("[data-tfj]");
-      if (j) document.getElementById("tfp" + j.dataset.tfj)?.scrollIntoView({ block: "start", behavior: "smooth" });
+      const o = e.target.closest("[data-tfo]");
+      if (o) { const c = o.parentElement, open = !c.classList.contains("open"); c.classList.toggle("open", open); o.setAttribute("aria-expanded", open); if (open) c.scrollIntoView({ block: "start", behavior: "smooth" }); }
     };
     draw(true);
   }
@@ -142,17 +158,16 @@
       if (!S.taf.en) { body.innerHTML = `<div class="tf-wait">Loading Ibn Kathir…</div>`; try { S.taf.en = await tafsir(keys, "en"); } catch { if (S === me) body.innerHTML = `<div class="tf-wait">Couldn't load the tafsir. Check your connection.</div>`; return; } }
       if (S !== me || prefs().tab !== "tf") return;
       const list = S.taf.en;
-      // Jump buttons: a passage can be very long, so you can go straight to the ayat you want
-      const short = (ks) => { const a = ks[0].split(":")[1], b = ks[ks.length - 1].split(":")[1]; return ks.length === 1 ? ks[0] : `${ks[0].split(":")[0]}:${a}–${b}`; };
-      const jump = list.length > 1 ? `<div class="tf-jump" style="margin-top:0">${list.map((t, i) => `<button data-tfj="${i}">${short(t.keys)}</button>`).join("")}</div>` : "";
-      body.innerHTML = `${jump}<div class="tf-list" style="margin-top:${jump ? "var(--s3,12px)" : "0"}">${list.map((t, i) => `<div class="tf-card" data-k="${t.keys.join(" ")}" id="tfp${i}"><div class="tf-n">${range(t.keys)}</div>
+      // Passages can be very long, so each one is a closed card: its ayat and a short preview. Tap to open it.
+      body.innerHTML = `<div class="tf-list">${list.map((t, i) => `<div class="tf-card tf-fold" data-k="${t.keys.join(" ")}" id="tfp${i}">
+        <button class="tf-head" data-tfo="${i}" aria-expanded="false"><span class="tf-hl"><span class="tf-n">${range(t.keys)}</span><span class="tf-pv">${esc(preview(t.html))}</span></span>${CHEV}</button>
         <div class="tf-body">${t.html || "<p>No commentary for this ayah.</p>"}</div></div>`).join("")}</div>
         <p class="tf-note">Tafsir Ibn Kathir (abridged, Darussalam) · quran.com. There is no German edition online.</p>`;
     }
     // Opened from one ayah: scroll to it and outline it
     if (opts.focus) {
       const el = [...body.querySelectorAll(".tf-card")].find((c) => c.dataset.k.split(" ").includes(opts.focus));
-      if (el) { el.classList.add("focus"); el.scrollIntoView({ block: "start" }); }
+      if (el) { el.classList.add("focus", "open"); el.querySelector("[data-tfo]")?.setAttribute("aria-expanded", true); el.scrollIntoView({ block: "start" }); }
     }
   }
   const BOOK = '<path d="M4 5.5A1.5 1.5 0 0 1 5.5 4H10a2 2 0 0 1 2 2v14a2 2 0 0 0-2-2H4zM20 5.5A1.5 1.5 0 0 0 18.5 4H14a2 2 0 0 0-2 2v14a2 2 0 0 1 2-2h6z"/>';
