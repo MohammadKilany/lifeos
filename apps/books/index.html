@@ -238,6 +238,7 @@ $("#toastUndo").onclick = () => { if (undo) undo(); undo = null; $("#toast").cla
 function sheet(html) {
   const s = $("#sheet");
   s.innerHTML = '<div class="grab"></div>' + html; s.scrollTop = 0;
+  $("#toast").classList.remove("show"); // the toast would sit over the sheet's buttons
   s.classList.add("open"); $("#scrim").classList.add("open");
 }
 function closeSheet() { $("#sheet").classList.remove("open"); $("#scrim").classList.remove("open"); $("#sheet").onclick = null; }
