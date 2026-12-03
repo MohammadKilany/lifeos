@@ -101,6 +101,15 @@
   .hint { font-size: 13px; color: var(--muted); text-align: center; min-height: 18px; }
   .hint.good { color: #5DCAA5; }
   .btn.full { grid-column: 1 / -1; }
+  /* Title search results */
+  .found { display: grid; border-radius: 14px; background: rgba(255,255,255,.04); border: 1px solid var(--line); overflow: hidden; }
+  .found[hidden] { display: none; }
+  .found button { display: grid; gap: 2px; padding: 10px var(--s4); border-bottom: 1px solid var(--line); text-align: left; width: 100%; }
+  .found button:last-child { border-bottom: none; }
+  .found button:active { background: rgba(255,255,255,.06); }
+  .found b { font-size: 15px; font-weight: 600; overflow-wrap: anywhere; }
+  .found span { font-size: 13px; color: var(--muted); }
+  .found .msg { padding: 10px var(--s4); font-size: 13px; color: var(--muted); }
   .link { font-size: 15px; color: var(--muted); padding: var(--s2); text-align: center; }
   .link.danger { color: var(--warn); }
 
@@ -297,7 +306,8 @@ function noteSheet(id, justFinished) {
 function bookSheet(id) {
   const b = id ? ST.books.find((x) => x.id === id) : null;
   sheet(`<h3>${b ? "Edit book" : "Add a book"}</h3>
-    <div class="field"><label for="bTitle">Title</label><input type="text" id="bTitle" maxlength="200" value="${b ? esc(b.title) : ""}" placeholder="Book title"></div>
+    <div class="field"><label for="bTitle">Title</label><input type="text" id="bTitle" maxlength="200" value="${b ? esc(b.title) : ""}" placeholder="${b ? "Book title" : "Type the title to find the book"}" autocomplete="off">
+      ${b ? "" : `<div class="found" id="bFound" hidden></div>`}</div>
     <div class="field"><label for="bAuthor">Author</label><input type="text" id="bAuthor" maxlength="120" value="${b ? esc(b.author || "") : ""}" placeholder="Optional"></div>
     <div class="two">
       <div class="field"><label for="bPages">Pages</label><input type="number" id="bPages" inputmode="numeric" min="1" value="${b ? b.pages : ""}" placeholder="320"></div>
@@ -310,7 +320,7 @@ function bookSheet(id) {
       ${b && b.finished ? `<button class="btn full" id="bReread">Read again</button>` : ""}
     </div>
     ${b ? `<button class="link danger" id="bDelete">Delete book</button>` : ""}`);
-  if (!b) setTimeout(() => $("#bTitle").focus(), 300);
+  if (!b) { setTimeout(() => $("#bTitle").focus(), 300); findByTitle(); }
   $("#sheet").onclick = (ev) => {
     if (ev.target.closest("#bCancel")) closeSheet();
     if (ev.target.closest("#bNote")) return noteSheet(b.id);
@@ -333,6 +343,43 @@ function bookSheet(id) {
       toast("Deleted", () => { ST.books.splice(idx, 0, b); save(); render(); });
     }
   };
+}
+
+/* Finds the book by its title (Open Library, free, no account). Tapping a result fills in title, author and pages.
+   Only the title you type is sent. Offline it simply shows nothing and you fill the fields in yourself. */
+function findByTitle() {
+  let timer, seq = 0, results = [];
+  const box = $("#bFound"), input = $("#bTitle");
+  const show = (html) => { box.innerHTML = html; box.hidden = !html; };
+  input.addEventListener("input", () => {
+    clearTimeout(timer);
+    const q = input.value.trim();
+    if (q.length < 3) { seq++; show(""); return; }
+    timer = setTimeout(async () => {
+      const my = ++seq;
+      show(`<div class="msg">Searching…</div>`);
+      try {
+        const url = `https://openlibrary.org/search.json?q=${encodeURIComponent(q)}&fields=title,author_name,number_of_pages_median&limit=8`;
+        const j = await (await fetch(url)).json();
+        if (my !== seq) return;
+        // Same title + author shows once (different editions); keep the ones with a page count first.
+        const seen = new Set();
+        results = (j.docs || []).filter((d) => { const k = (d.title + "|" + (d.author_name || [""])[0]).toLowerCase(); if (seen.has(k)) return false; seen.add(k); return true; })
+          .sort((a, b) => (b.number_of_pages_median ? 1 : 0) - (a.number_of_pages_median ? 1 : 0)).slice(0, 5);
+        show(results.length ? results.map((d, i) => `<button type="button" data-pick="${i}"><b>${esc(d.title)}</b>
+          <span>${esc((d.author_name || ["Unknown author"]).slice(0, 2).join(", "))}${d.number_of_pages_median ? ` · about ${d.number_of_pages_median} pages` : ""}</span></button>`).join("")
+          : `<div class="msg">No book found. Fill in the details below.</div>`);
+      } catch { if (my === seq) show(`<div class="msg">Couldn't search (offline?). Fill in the details below.</div>`); }
+    }, 450);
+  });
+  box.addEventListener("mousedown", (e) => e.preventDefault()); // keep the keyboard from jumping
+  box.addEventListener("click", (e) => {
+    const d = results[e.target.closest("[data-pick]")?.dataset.pick]; if (!d) return;
+    seq++; input.value = d.title; $("#bAuthor").value = (d.author_name || []).slice(0, 2).join(", ");
+    if (d.number_of_pages_median) $("#bPages").value = d.number_of_pages_median;
+    show(""); input.blur();
+    toast(d.number_of_pages_median ? "Check the page count matches your copy" : "Add the page count from your copy");
+  });
 }
 
 /* Daily page goal */
