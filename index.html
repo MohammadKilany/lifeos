@@ -141,7 +141,10 @@
   .tcell .tl svg { width: 14px; height: 14px; stroke: var(--accent); flex: none; }
   .tcell .tv { font-size: 17px; font-weight: 700; letter-spacing: -.2px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; font-variant-numeric: tabular-nums; }
   .tcell .tv.done { color: #5DCAA5; }
-  .tcell.wide { grid-column: 1 / -1; }
+  .tcell.wide { grid-column: 1 / -1; grid-template-columns: minmax(0, 1fr) auto; align-items: center; column-gap: var(--s2); row-gap: 0; padding: 10px var(--s3); }
+  .tcell.wide .tv { font-size: 14px; }
+  .tcell.wide .ts { display: none; }
+  .tcell.wide .tbar { grid-column: 1 / -1; margin-top: 7px; height: 3px; }
   .tcell .tl span { min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   .tcell .tbar { height: 4px; border-radius: 2px; background: rgba(255,255,255,.08); overflow: hidden; margin-top: 5px; }
   .tcell .tbar i { display: block; height: 100%; border-radius: 2px; background: var(--accent); }
@@ -448,9 +451,9 @@
       const met = hw.doneToday >= hw.goal, unit = hw.unit === "ayah" ? (hw.goal === 1 ? "ayah" : "ayat") : (hw.goal === 1 ? "section" : "sections");
       const [y, m, d] = hw.due.split("-").map(Number), [ty, tm, td] = k.split("-").map(Number), n = Math.round((new Date(y, m - 1, d) - new Date(ty, tm - 1, td)) / 86400000);
       const dueTxt = n < 0 ? "overdue" : n === 0 ? "due today" : n === 1 ? "due tomorrow" : `${n} days left`;
-      cells.push({ wide: true, href: "apps/hifz/", icon: "book", label: `Homework · ${hw.label}`, value: met ? "Today's goal done ✓" : `${hw.doneToday} / ${hw.goal} ${unit}`,
+      cells.push({ wide: true, href: "apps/hifz/", icon: "book", label: `Homework · ${hw.label} · ${dueTxt}`, value: met ? "Done ✓" : `${hw.doneToday} / ${hw.goal} ${unit}`,
         sub: met ? `${hw.left} left · ${dueTxt}` : `${hw.type === "rev" ? "to revise" : "to memorize"} today · ${dueTxt}`, done: met, pct: Math.min(100, Math.round((hw.doneToday / hw.goal) * 100)) });
-    } else if (hs && hs.hw && hs.day !== k) cells.push({ wide: true, href: "apps/hifz/", icon: "book", label: `Homework · ${hs.hw.label}`, value: "Open Hifz", sub: "to see today's goal" });
+    } else if (hs && hs.hw && hs.day !== k) cells.push({ wide: true, href: "apps/hifz/", icon: "book", label: `Homework · ${hs.hw.label}`, value: "Open Hifz", sub: "" });
     // Quran reading
     const qs = LifeQuran.status();
     cells.push({ href: "apps/khatm/", icon: "khatm", label: "Khatm", value: qs.readToday >= qs.target ? "Done ✓" : `${qs.readToday} / ${qs.target}`, sub: qs.readToday >= qs.target ? `${qs.readToday} pages read` : "pages today", done: qs.readToday >= qs.target });
